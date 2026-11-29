@@ -14,6 +14,9 @@ namespace Game.Items
 
         private Dictionary<string, ItemDefinition> lookup;
 
+        /// <summary>등록된 모든 정의 (치트 창 목록처럼 전체를 훑을 때). 비어 있는 칸이 섞여 있을 수 있다.</summary>
+        public IReadOnlyList<ItemDefinition> Items => items;
+
         public ItemDefinition Find(string id)
         {
             if (string.IsNullOrEmpty(id)) return null;

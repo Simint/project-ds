@@ -292,6 +292,15 @@
                     "processors": "",
                     "interactions": "",
                     "initialStateCheck": false
+                },
+                {
+                    "name": "ToggleCheat",
+                    "type": "Button",
+                    "id": "79924de1-118f-4cc2-b7d8-645ee3cdbddd",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
                 }
             ],
             "bindings": [
@@ -930,6 +939,17 @@
                     "processors": "",
                     "groups": "Gamepad",
                     "action": "ToggleNotes",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "ebd89945-0499-49d4-81b4-0fa6917a5e0c",
+                    "path": "<Keyboard>/backquote",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard&Mouse",
+                    "action": "ToggleCheat",
                     "isComposite": false,
                     "isPartOfComposite": false
                 }

@@ -39,6 +39,7 @@ namespace Game.Player
         private InputAction buildDemolishAction;
         private InputAction buildCursorMoveAction;
         private InputAction pointerPositionAction;
+        private InputAction toggleCheatAction;
 
         private Camera mainCamera;
 
@@ -107,6 +108,10 @@ namespace Game.Player
         /// <summary>단축칸 선택 아이템 사용 (마우스 우클릭/F/패드 오른쪽 트리거, docs/design/GAME_DESIGN.md 3.1).</summary>
         public event Action UseItemPressed;
 
+        /// <summary>~ 키로 테스트용 치트 창 켜고 끄기. 치트 창 자신이 잠금을 걸기 때문에 가방(Tab)처럼 잠금과
+        /// 무관하게 항상 발행한다 — 다른 창이 열려 있을 때 거부하는 건 받는 쪽(CheatMenuUI)이 한다.</summary>
+        public event Action ToggleCheatPressed;
+
         /// <summary>건설 모드 켜고 끄기 (B/패드 Start, docs/design/GAME_DESIGN.md 3.1). 잠금과 무관하게
         /// 항상 발행한다 — 잠금을 거는 쪽이 건설 모드 자신이라 UICancel과 같은 예외다.</summary>
         public event Action ToggleBuildModePressed;
@@ -147,6 +152,7 @@ namespace Game.Player
             buildDemolishAction = map.FindAction("BuildDemolish", throwIfNotFound: true);
             buildCursorMoveAction = map.FindAction("BuildCursorMove", throwIfNotFound: true);
             pointerPositionAction = map.FindAction("PointerPosition", throwIfNotFound: true);
+            toggleCheatAction = map.FindAction("ToggleCheat", throwIfNotFound: true);
             mainCamera = Camera.main;
 
             hotbarSlotActions = new InputAction[10];
@@ -185,6 +191,7 @@ namespace Game.Player
             buildDemolishAction.Enable();
             buildCursorMoveAction.Enable();
             pointerPositionAction.Enable();
+            toggleCheatAction.Enable();
 
             jumpAction.performed += HandleJumpPerformed;
             jumpAction.canceled += HandleJumpCanceled;
@@ -203,6 +210,7 @@ namespace Game.Player
             toggleBuildModeAction.performed += HandleToggleBuildModePerformed;
             buildPlaceAction.performed += HandleBuildPlacePerformed;
             buildDemolishAction.performed += HandleBuildDemolishPerformed;
+            toggleCheatAction.performed += HandleToggleCheatPerformed;
 
             for (int i = 0; i < hotbarSlotActions.Length; i++)
             {
@@ -231,6 +239,7 @@ namespace Game.Player
             toggleBuildModeAction.performed -= HandleToggleBuildModePerformed;
             buildPlaceAction.performed -= HandleBuildPlacePerformed;
             buildDemolishAction.performed -= HandleBuildDemolishPerformed;
+            toggleCheatAction.performed -= HandleToggleCheatPerformed;
 
             for (int i = 0; i < hotbarSlotActions.Length; i++)
             {
@@ -260,6 +269,7 @@ namespace Game.Player
             buildDemolishAction.Disable();
             buildCursorMoveAction.Disable();
             pointerPositionAction.Disable();
+            toggleCheatAction.Disable();
         }
 
         private void Update()
@@ -366,6 +376,8 @@ namespace Game.Player
         }
 
         private void HandleToggleNotesPerformed(InputAction.CallbackContext context) => ToggleNotesPressed?.Invoke();
+
+        private void HandleToggleCheatPerformed(InputAction.CallbackContext context) => ToggleCheatPressed?.Invoke();
 
         /// <summary>가방 자신이 잠금을 걸기 때문에(Tab으로 열면 그 뒤로 잠겨서) ToggleBuildMode/UICancel과
         /// 같은 이유로 잠금과 무관하게 항상 발행한다 — 안 그러면 Tab으로 연 가방을 Tab으로 못 닫는다.

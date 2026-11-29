@@ -348,6 +348,13 @@ WorldSaveData (목표 스키마, 지금은 일부만 구현됨)
 - `SaveService.Load()`가 `data.version < CurrentVersion`이면 `GameLog.Info`로 한 번 남긴다. 그 이상의 처리(별도 변환)는 하지 않는다.
 - 기본값만으로 뜻이 안 통하는 변경(필드 이름을 바꾸거나 구조를 재배치하는 경우)이 생기면 그때 `Save/Migrations/`에 `version`별 변환 코드를 추가한다. 지금까지는 전부 단순 필드 추가라 필요하지 않았다.
 
+### 4.11 테스트용 치트 창 (`UI/CheatMenuUI`)
+
+- `~` 키(`Controls.inputactions`의 `ToggleCheat`)로 연다. **에디터와 개발 빌드(`Debug.isDebugBuild`)에서만** 켜지고, 일반 빌드에서는 `Awake`에서 스스로 꺼진다.
+- 메인 페이지 → [아이템] → `ItemDatabase.Items` 목록에서 하나를 고르고 [-] [개수] [+] 로 개수를 정해 [획득]하면 `PlayerInventory.Collect`로 넣는다(다 못 담으면 바닥에 떨어진다). 개수 규칙은 `CheatItemCount`(1~9999).
+- 닫기·뒤로: `~`는 어디서든 닫는다. Esc(패드 B)와 왼쪽 위 [뒤로]는 하위 페이지면 메인으로, 메인이면 닫는다. 열린 동안 입력을 잠그고, 다른 창이 잠그고 있으면 열리지 않는다(`IsLockedByOthers`).
+- 새 치트(스탯 채우기, 시간 넘기기 등)는 메인 페이지에 버튼과 페이지를 하나씩 더해 늘린다.
+
 ## 5. 성능 기준 (생존게임은 오브젝트가 많다)
 
 - `Update`/`FixedUpdate`/`LateUpdate`에서 `GetComponent`, `Find*`, `Camera.main`, LINQ, `new` 컬렉션 금지. `Awake`에서 캐시한다.
