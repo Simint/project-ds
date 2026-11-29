@@ -116,7 +116,7 @@ namespace Game.Survival
             SurvivalStat hp = Stats.Get(StatIds.Hp);
             if (hp == null) return;
             float fraction = settings != null ? settings.ReviveHpFraction : 1f;
-            hp.SetValue(hp.Definition.Max * Mathf.Max(fraction, MinReviveHpFraction));
+            hp.SetValue(hp.Max * Mathf.Max(fraction, MinReviveHpFraction));
             diedSignaled = false;
             Stats.NotifyChanged();
         }

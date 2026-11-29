@@ -68,8 +68,7 @@ namespace Game.UI
             {
                 SurvivalStat stat = survival.Stats.Get(pair.Key);
                 if (stat == null) continue;
-                float range = stat.Definition.Max - stat.Definition.Min;
-                pair.Value.fillAmount = range > 0f ? (stat.Value - stat.Definition.Min) / range : 0f;
+                pair.Value.fillAmount = stat.Normalized;
             }
         }
     }

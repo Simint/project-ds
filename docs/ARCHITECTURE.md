@@ -221,7 +221,7 @@ Boot.unity (항상 로드)                    맵 씬 (한 번에 하나, 가산
 
 ### 4.3 생존 (`Survival/`)
 
-- `SurvivalStatDefinition`: id, 최대값, 분당 감소량, 0일 때 효과. 스탯은 HP, 허기, 갈증, 체온, 스태미나, 방사능 피폭이다.
+- `SurvivalStatDefinition`: id, 최대값, 분당 감소량, 0일 때 효과. 실행 중 최대치는 상태 쪽 `SurvivalStat.Max`가 들고 있다(기본은 정의 값, `SetMax`로 바꿀 수 있고 저장하지 않음). 스탯은 HP, 허기, 갈증, 체온, 스태미나, 방사능 피폭이다.
 - `SurvivalStats`: 여러 `SurvivalStat`을 묶은 모델. `WorldClock.MinutePassed`마다 갱신하고, `Advanced(minutes)`(잠·먼 이동)에서는 1시간 단위로, 그리고 도중에 기한이 끝나는 상태 이상이 있으면 그 시각에서도 끊어 계산한다(`StatusEffects.NextExpiryAfter`). 그래야 지속 시간이 있는 효과가 건너뛴 시간 전체에 적용되지 않는다.
   - 모디파이어(배율·가산)는 출처별로 등록·해제한다: 손 모드, 날씨, 구역, 상태 이상, 난이도, 장비. 저장하지 않는다 (불러온 뒤 환경에서 다시 등록됨).
   - **스태미나는 예외다.** 달리기 키에 실시간으로 반응해야 해서 `SurvivalStats.Tick`이 아니라 `PlayerSurvival.Update`가 `Time.deltaTime`으로 직접 갱신한다(2장 원칙 5의 예외). 나머지 네 스탯(HP·허기·갈증·체온)은 그대로 `WorldClock` 기준이다.
@@ -351,9 +351,12 @@ WorldSaveData (목표 스키마, 지금은 일부만 구현됨)
 ### 4.11 테스트용 치트 창 (`UI/CheatMenuUI`)
 
 - `~` 키(`Controls.inputactions`의 `ToggleCheat`)로 연다. **에디터와 개발 빌드(`Debug.isDebugBuild`)에서만** 켜지고, 일반 빌드에서는 `Awake`에서 스스로 꺼진다.
-- 메인 페이지 → [아이템] → `ItemDatabase.Items` 목록에서 하나를 고르고 [-] [개수] [+] 로 개수를 정해 [획득]하면 `PlayerInventory.Collect`로 넣는다(다 못 담으면 바닥에 떨어진다). 개수 규칙은 `CheatItemCount`(1~9999).
+- `CheatMenuUI`는 열고 닫기와 페이지 이동만 맡고, 기능은 하위 페이지 컴포넌트가 한다. 페이지는 켜져 있는 동안만 이벤트를 구독한다.
+  - 아이템(`CheatItemPage`): `ItemDatabase.Items` 목록에서 골라 [-] [개수] [+] [획득] → `PlayerInventory.Collect`(다 못 담으면 바닥에 떨어진다). 개수 규칙은 `CheatItemCount`(1~9999).
+  - 스탯(`CheatStatPage`): 스탯 DB의 모든 스탯을 한 줄씩. [채우기]·[모두 채우기]는 현재 최대치까지, 최대치 칸 + [적용]은 `SurvivalStat.SetMax`, [최대치 기본값]은 정의 값으로 되돌림. 바꾼 최대치는 **정의 에셋을 바꾸지 않고 저장하지도 않는다**(불러오면 정의 값으로 돌아감).
+  - 상태 이상(`CheatStatusEffectPage`): 상태 이상 DB의 모든 효과를 켜고(`PlayerStatusEffects.Apply`, 정의된 지속 시간이 있으면 저절로 풀림) 끈다(`Cure`).
 - 닫기·뒤로: `~`는 어디서든 닫는다. Esc(패드 B)와 왼쪽 위 [뒤로]는 하위 페이지면 메인으로, 메인이면 닫는다. 열린 동안 입력을 잠그고, 다른 창이 잠그고 있으면 열리지 않는다(`IsLockedByOthers`).
-- 새 치트(스탯 채우기, 시간 넘기기 등)는 메인 페이지에 버튼과 페이지를 하나씩 더해 늘린다.
+- 새 치트는 하위 페이지 컴포넌트 하나와 메인 페이지 버튼 하나를 더해 늘린다.
 
 ## 5. 성능 기준 (생존게임은 오브젝트가 많다)
 

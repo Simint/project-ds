@@ -109,4 +109,47 @@ public sealed class SurvivalStatsTests
 
         Assert.AreEqual(100f, stats.Get("hp").Value, 0.001f);
     }
+
+    [Test]
+    public void SetMax_RaisesCapWithoutTouchingDefinition_AndFillUsesNewCap()
+    {
+        SurvivalStatDefinition hp = MakeDefinition("hp", 0f, 100f, 50f, 0f);
+        var stat = new SurvivalStat(hp, 50f);
+
+        stat.SetMax(250f);
+        stat.Fill();
+
+        Assert.AreEqual(250f, stat.Value, 0.001f);
+        Assert.AreEqual(100f, hp.Max, 0.001f);
+        Assert.IsTrue(stat.IsAtMax);
+        Assert.AreEqual(1f, stat.Normalized, 0.001f);
+    }
+
+    [Test]
+    public void SetMax_LowerThanValue_ClampsValue_AndNeverBelowMin()
+    {
+        SurvivalStatDefinition hp = MakeDefinition("hp", 10f, 100f, 80f, 0f);
+        var stat = new SurvivalStat(hp, 80f);
+
+        stat.SetMax(40f);
+        Assert.AreEqual(40f, stat.Value, 0.001f);
+
+        stat.SetMax(-5f);
+        Assert.AreEqual(10f, stat.Max, 0.001f);
+        Assert.AreEqual(10f, stat.Value, 0.001f);
+    }
+
+    [Test]
+    public void ResetMax_RestoresDefinitionCap()
+    {
+        SurvivalStatDefinition hp = MakeDefinition("hp", 0f, 100f, 100f, 0f);
+        var stat = new SurvivalStat(hp, 100f);
+        stat.SetMax(300f);
+        stat.Fill();
+
+        stat.ResetMax();
+
+        Assert.AreEqual(100f, stat.Max, 0.001f);
+        Assert.AreEqual(100f, stat.Value, 0.001f);
+    }
 }
