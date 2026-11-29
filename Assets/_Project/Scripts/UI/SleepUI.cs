@@ -1,3 +1,4 @@
+using TMPro;
 using System;
 using Game.Building;
 using Game.Core;
@@ -22,7 +23,7 @@ namespace Game.UI
         [SerializeField] private Button shortSleepButton;
         [SerializeField] private Button mediumSleepButton;
         [SerializeField] private Button longSleepButton;
-        [SerializeField] private Text warningText;
+        [SerializeField] private TMP_Text warningText;
         [SerializeField] private SleepSettings settings;
         [SerializeField] private PlayerInputReader inputReader;
         [SerializeField] private string bleedingWarning = "피가 멎지 않아 잘 수 없습니다 (붕대로 치료하세요)";

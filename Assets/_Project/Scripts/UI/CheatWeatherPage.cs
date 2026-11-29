@@ -1,3 +1,4 @@
+using TMPro;
 using System.Collections.Generic;
 using Game.Core;
 using Game.World;
@@ -15,7 +16,7 @@ namespace Game.UI
     {
         [SerializeField] private RectTransform listParent;
         [SerializeField] private Button entryTemplate;
-        [SerializeField] private Text currentText;
+        [SerializeField] private TMP_Text currentText;
         [SerializeField] private WeatherSettings weatherSettings;
 
         private static readonly Color EntryColor = new Color(0.22f, 0.22f, 0.26f, 1f);
@@ -69,7 +70,7 @@ namespace Game.UI
             {
                 Button entry = Instantiate(entryTemplate, listParent);
                 entry.gameObject.SetActive(true);
-                Text label = entry.GetComponentInChildren<Text>();
+                TMP_Text label = entry.GetComponentInChildren<TMP_Text>();
                 if (label != null) label.text = $"{weather.DisplayName}  ({weather.Id})";
                 WeatherDefinition target = weather;
                 entry.onClick.AddListener(() => ForceWeather(target)); // 목록을 다시 만들 때 버튼째 파괴되므로 해제하지 않는다

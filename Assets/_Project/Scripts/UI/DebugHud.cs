@@ -1,3 +1,4 @@
+using TMPro;
 using Game.Core;
 using Game.Maps;
 using Game.World;
@@ -9,7 +10,7 @@ namespace Game.UI
     /// <summary>현재 맵 id와 게임 내 시각(하루 WorldClock.MinutesPerDay분 기준)을 보여주는 디버그 표시.</summary>
     public sealed class DebugHud : MonoBehaviour
     {
-        [SerializeField] private Text label;
+        [SerializeField] private TMP_Text label;
 
         private void OnEnable()
         {

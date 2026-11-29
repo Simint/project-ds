@@ -1,3 +1,4 @@
+using TMPro;
 using System.Collections.Generic;
 using Game.Core;
 using Game.Lore;
@@ -22,8 +23,8 @@ namespace Game.UI
         [SerializeField] private GameObject panelRoot;
         [SerializeField] private RectTransform listParent;
         [SerializeField] private Button entryTemplate;
-        [SerializeField] private Text titleText;
-        [SerializeField] private Text bodyText;
+        [SerializeField] private TMP_Text titleText;
+        [SerializeField] private TMP_Text bodyText;
         [SerializeField] private LoreDatabase loreDatabase;
         [SerializeField] private PlayerInputReader inputReader;
         [SerializeField] private string emptyListMessage = "아직 주운 쪽지가 없다.";
@@ -150,7 +151,7 @@ namespace Game.UI
                 if (note == null) continue;
                 Button entry = Instantiate(entryTemplate, listParent);
                 entry.gameObject.SetActive(true);
-                Text label = entry.GetComponentInChildren<Text>();
+                TMP_Text label = entry.GetComponentInChildren<TMP_Text>();
                 if (label != null) label.text = note.Title;
                 int index = spawnedEntries.Count;
                 entry.onClick.AddListener(() => Select(index));

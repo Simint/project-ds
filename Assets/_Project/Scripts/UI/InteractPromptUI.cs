@@ -1,3 +1,4 @@
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -10,7 +11,7 @@ namespace Game.UI
     public sealed class InteractPromptUI : MonoBehaviour
     {
         [SerializeField] private GameObject root;
-        [SerializeField] private Text label;
+        [SerializeField] private TMP_Text label;
         [SerializeField] private Image progressFill;
         [SerializeField] private Camera worldCamera;
         [SerializeField] private Vector3 worldOffset = new Vector3(0f, 0.6f, 0f);

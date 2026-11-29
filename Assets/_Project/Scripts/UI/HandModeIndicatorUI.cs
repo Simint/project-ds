@@ -1,3 +1,4 @@
+using TMPro;
 using Game.Player;
 using UnityEngine;
 using UnityEngine.UI;
@@ -16,7 +17,7 @@ namespace Game.UI
 
         [SerializeField] private PlayerHands hands;
         [SerializeField] private PlayerHandSettings settings;
-        [SerializeField] private Text label;
+        [SerializeField] private TMP_Text label;
         [SerializeField] private Image colorSwatch;
 
         private void Awake()

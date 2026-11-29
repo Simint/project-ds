@@ -1,3 +1,4 @@
+using TMPro;
 using Game.Core;
 using Game.Inventory;
 using Game.Items;
@@ -16,7 +17,7 @@ namespace Game.UI
         [SerializeField] private PlayerInventory inventory;
         [SerializeField] private ItemDatabase itemDatabase;
         [SerializeField] private HotbarSelector hotbar;
-        [SerializeField] private Text[] slotContentLabels = System.Array.Empty<Text>();
+        [SerializeField] private TMP_Text[] slotContentLabels = System.Array.Empty<TMP_Text>();
 
         private void Awake()
         {

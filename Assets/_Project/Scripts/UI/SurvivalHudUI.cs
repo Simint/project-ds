@@ -1,3 +1,4 @@
+using TMPro;
 using System.Collections.Generic;
 using Game.Survival;
 using UnityEngine;
@@ -53,7 +54,7 @@ namespace Game.UI
                 Transform fillTransform = row.transform.Find("Fill");
                 Transform labelTransform = row.transform.Find("Label");
                 Image fill = fillTransform != null ? fillTransform.GetComponent<Image>() : null;
-                Text label = labelTransform != null ? labelTransform.GetComponent<Text>() : null;
+                TMP_Text label = labelTransform != null ? labelTransform.GetComponent<TMP_Text>() : null;
 
                 if (fill != null) fill.color = def.UiColor;
                 if (label != null) label.text = def.DisplayName;

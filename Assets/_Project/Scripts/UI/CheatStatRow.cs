@@ -1,3 +1,4 @@
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -7,14 +8,14 @@ namespace Game.UI
     /// 있고, 버튼 동작은 CheatStatPage가 붙인다.</summary>
     public sealed class CheatStatRow : MonoBehaviour
     {
-        [SerializeField] private Text label;
+        [SerializeField] private TMP_Text label;
         [SerializeField] private Button fillButton;
-        [SerializeField] private InputField maxInput;
+        [SerializeField] private TMP_InputField maxInput;
         [SerializeField] private Button applyMaxButton;
 
-        public Text Label => label;
+        public TMP_Text Label => label;
         public Button FillButton => fillButton;
-        public InputField MaxInput => maxInput;
+        public TMP_InputField MaxInput => maxInput;
         public Button ApplyMaxButton => applyMaxButton;
     }
 }

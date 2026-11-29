@@ -1,3 +1,4 @@
+using TMPro;
 using System;
 using System.Collections.Generic;
 using Game.Maps;
@@ -80,7 +81,7 @@ namespace Game.UI
                 if (region == null) continue;
                 Button button = Instantiate(entryTemplate, listParent);
                 button.gameObject.SetActive(true);
-                Text label = button.GetComponentInChildren<Text>(true);
+                TMP_Text label = button.GetComponentInChildren<TMP_Text>(true);
                 if (label != null) label.text = $"{region.DisplayName} ({region.TravelMinutesFromHub}분)";
 
                 MapDefinition captured = region;

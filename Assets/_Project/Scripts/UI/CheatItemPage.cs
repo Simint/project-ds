@@ -1,3 +1,4 @@
+using TMPro;
 using System.Collections.Generic;
 using Game.Inventory;
 using Game.Items;
@@ -14,12 +15,12 @@ namespace Game.UI
     {
         [SerializeField] private RectTransform itemListParent;
         [SerializeField] private Button itemEntryTemplate;
-        [SerializeField] private Text selectedItemText;
-        [SerializeField] private InputField countInput;
+        [SerializeField] private TMP_Text selectedItemText;
+        [SerializeField] private TMP_InputField countInput;
         [SerializeField] private Button minusButton;
         [SerializeField] private Button plusButton;
         [SerializeField] private Button giveButton;
-        [SerializeField] private Text feedbackText;
+        [SerializeField] private TMP_Text feedbackText;
         [SerializeField] private ItemDatabase itemDatabase;
         [SerializeField] private PlayerInventory inventory;
 
@@ -78,7 +79,7 @@ namespace Game.UI
                 if (def == null || string.IsNullOrEmpty(def.Id)) continue;
                 Button entry = Instantiate(itemEntryTemplate, itemListParent);
                 entry.gameObject.SetActive(true);
-                Text label = entry.GetComponentInChildren<Text>();
+                TMP_Text label = entry.GetComponentInChildren<TMP_Text>();
                 if (label != null) label.text = $"{def.DisplayName}  ({def.Id})";
                 string id = def.Id;
                 entry.onClick.AddListener(() => SelectItem(id)); // 목록을 다시 만들 때 버튼째 파괴되므로 해제하지 않아도 된다

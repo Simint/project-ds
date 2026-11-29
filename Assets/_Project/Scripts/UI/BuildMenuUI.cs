@@ -1,3 +1,4 @@
+using TMPro;
 using System.Collections.Generic;
 using Game.Building;
 using UnityEngine;
@@ -71,7 +72,7 @@ namespace Game.UI
 
                 Button button = Instantiate(entryTemplate, listParent);
                 button.gameObject.SetActive(true);
-                Text label = button.GetComponentInChildren<Text>();
+                TMP_Text label = button.GetComponentInChildren<TMP_Text>();
                 if (label != null) label.text = definition.DisplayName;
 
                 bool selected = definition == buildModeController.SelectedDefinition;

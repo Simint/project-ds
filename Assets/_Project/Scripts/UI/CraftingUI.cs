@@ -1,3 +1,4 @@
+using TMPro;
 using System.Collections.Generic;
 using Game.Core;
 using Game.Crafting;
@@ -18,14 +19,14 @@ namespace Game.UI
     {
         [SerializeField] private GameObject panelRoot;
         [SerializeField] private RectTransform listParent;
-        [SerializeField] private Text entryTemplate;
+        [SerializeField] private TMP_Text entryTemplate;
         [SerializeField] private PlayerInventory playerInventory;
         [SerializeField] private ItemDatabase itemDatabase;
         [SerializeField] private RecipeDatabase recipeDatabase;
         [SerializeField] private PlayerInputReader inputReader;
         [SerializeField] private PlayerHands hands;
 
-        private readonly List<Text> spawnedEntries = new List<Text>();
+        private readonly List<TMP_Text> spawnedEntries = new List<TMP_Text>();
         private StationKind currentStation;
         private int openedFrame = -1;
 
@@ -85,7 +86,7 @@ namespace Game.UI
 
         private void Refresh()
         {
-            foreach (Text entry in spawnedEntries)
+            foreach (TMP_Text entry in spawnedEntries)
                 if (entry != null) Destroy(entry.gameObject);
             spawnedEntries.Clear();
 
@@ -101,7 +102,7 @@ namespace Game.UI
                     ? FindDamagedToolSlot(recipe.ResultItemId) >= 0 && materials.HasAllIngredients(recipe.Ingredients)
                     : materials.HasAllIngredients(recipe.Ingredients));
 
-                Text entry = Instantiate(entryTemplate, listParent);
+                TMP_Text entry = Instantiate(entryTemplate, listParent);
                 entry.gameObject.SetActive(true);
                 entry.text = BuildLabel(recipe);
 

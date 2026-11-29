@@ -1,3 +1,4 @@
+using TMPro;
 using System.Collections.Generic;
 using Game.Core;
 using Game.Player;
@@ -29,7 +30,7 @@ namespace Game.UI
         [SerializeField] private RectTransform difficultyList;
         [SerializeField] private RectTransform seasonList;
         [SerializeField] private Button optionTemplate;
-        [SerializeField] private Text summaryText;
+        [SerializeField] private TMP_Text summaryText;
         [SerializeField] private Button startButton;
         [SerializeField] private Button backButton;
 
@@ -146,7 +147,7 @@ namespace Game.UI
             if (optionTemplate == null || parent == null) return null;
             Button button = Instantiate(optionTemplate, parent);
             button.gameObject.SetActive(true);
-            Text text = button.GetComponentInChildren<Text>();
+            TMP_Text text = button.GetComponentInChildren<TMP_Text>();
             if (text != null) text.text = selected ? $"▶ {label}" : label;
             button.onClick.AddListener(onClick);
             spawned.Add(button);

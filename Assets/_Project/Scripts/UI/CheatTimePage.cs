@@ -1,3 +1,4 @@
+using TMPro;
 using Game.Core;
 using Game.Survival;
 using Game.World;
@@ -15,15 +16,15 @@ namespace Game.UI
     /// </summary>
     public sealed class CheatTimePage : MonoBehaviour
     {
-        [SerializeField] private Text clockText;
-        [SerializeField] private InputField hourInput;
-        [SerializeField] private InputField minuteInput;
+        [SerializeField] private TMP_Text clockText;
+        [SerializeField] private TMP_InputField hourInput;
+        [SerializeField] private TMP_InputField minuteInput;
         [SerializeField] private Button goToTimeButton;
         [SerializeField] private Button plusHourButton;
         [SerializeField] private Button plusSixHoursButton;
         [SerializeField] private Button plusDayButton;
         [SerializeField] private Toggle keepStatsToggle;
-        [SerializeField] private Text feedbackText;
+        [SerializeField] private TMP_Text feedbackText;
         [SerializeField] private PlayerSurvival survival;
 
         private const float RefreshIntervalSeconds = 0.25f;
@@ -115,7 +116,7 @@ namespace Game.UI
             Refresh();
         }
 
-        private static bool TryReadInt(InputField field, out int value)
+        private static bool TryReadInt(TMP_InputField field, out int value)
         {
             value = 0;
             return field != null && int.TryParse(field.text, out value);

@@ -1,3 +1,4 @@
+using TMPro;
 using System.Collections.Generic;
 using Game.Survival;
 using UnityEngine;
@@ -58,7 +59,7 @@ namespace Game.UI
                 GameObject icon = Instantiate(iconTemplate, iconParent);
                 Transform labelTransform = icon.transform.Find("Label");
                 Image background = icon.GetComponent<Image>();
-                Text label = labelTransform != null ? labelTransform.GetComponent<Text>() : null;
+                TMP_Text label = labelTransform != null ? labelTransform.GetComponent<TMP_Text>() : null;
 
                 if (background != null) background.color = def.UiColor;
                 if (label != null) label.text = def.DisplayName;

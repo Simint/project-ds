@@ -1,3 +1,4 @@
+using TMPro;
 using Game.Player;
 using UnityEngine;
 using UnityEngine.UI;
@@ -16,7 +17,7 @@ namespace Game.UI
         [SerializeField] private GameObject panelRoot;
         [SerializeField] private GameObject mainPage;
         [SerializeField] private Button backButton;
-        [SerializeField] private Text titleText;
+        [SerializeField] private TMP_Text titleText;
         [SerializeField] private PlayerInputReader inputReader;
 
         [Header("하위 페이지")]

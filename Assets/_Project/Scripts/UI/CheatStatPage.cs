@@ -1,3 +1,4 @@
+using TMPro;
 using System.Collections.Generic;
 using System.Globalization;
 using Game.Survival;
@@ -18,7 +19,7 @@ namespace Game.UI
         [SerializeField] private CheatStatRow rowTemplate;
         [SerializeField] private Button fillAllButton;
         [SerializeField] private Button resetMaxButton;
-        [SerializeField] private Text feedbackText;
+        [SerializeField] private TMP_Text feedbackText;
         [SerializeField] private PlayerSurvival survival;
 
         // 스탯은 매 분(스태미나는 매 프레임)마다 바뀐다. 바뀔 때마다 글자를 다시 만들지 않고 이 간격으로만 갱신한다.

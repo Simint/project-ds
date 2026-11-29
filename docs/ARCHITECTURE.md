@@ -348,6 +348,12 @@ WorldSaveData (목표 스키마, 지금은 일부만 구현됨)
 - `SaveService.Load()`가 `data.version < CurrentVersion`이면 `GameLog.Info`로 한 번 남긴다. 그 이상의 처리(별도 변환)는 하지 않는다.
 - 기본값만으로 뜻이 안 통하는 변경(필드 이름을 바꾸거나 구조를 재배치하는 경우)이 생기면 그때 `Save/Migrations/`에 `version`별 변환 코드를 추가한다. 지금까지는 전부 단순 필드 추가라 필요하지 않았다.
 
+### 4.10.1 화면 UI 공통 (`UI/`)
+
+- 화면 UI는 uGUI + TextMeshPro다. 글자 필드는 `TMP_Text`, 입력 칸은 `TMP_InputField`로 받는다. 글꼴·캔버스 기준은 `RENDERING_RULES.md` 5장.
+- 거의 모든 화면 UI는 Boot의 `UI` 캔버스 하나에 있고(맵 씬 전용 UI만 그 씬의 캔버스), 창마다 패널을 켜고 끄며, 열린 동안 `PlayerInputReader.SetLocked(this, ...)`로 입력을 잠근다. 다른 창이 잠그고 있으면(`IsLockedByOthers`) 열지 않는다.
+- 크기는 1920×1080 기준이다. 초기에 작은 기준으로 만든 묶음(HUD, 단축칸, 가방·제작·보관함·잠·지역 선택 창, 상호작용 안내, 디버그 표시, 은신처 건설 메뉴)은 루트에 `localScale` 2를 걸어 맞췄다 — 새 UI는 처음부터 1920×1080 크기로 만든다.
+
 ### 4.11 테스트용 치트 창 (`UI/CheatMenuUI`)
 
 - `~` 키(`Controls.inputactions`의 `ToggleCheat`)로 연다. **에디터와 개발 빌드(`Debug.isDebugBuild`)에서만** 켜지고, 일반 빌드에서는 `Awake`에서 스스로 꺼진다.

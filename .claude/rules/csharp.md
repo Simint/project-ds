@@ -96,6 +96,7 @@ paths:
 | `SendMessage`, `Invoke("...")` 등 문자열 호출 | 직접 호출, 이벤트, `StartCoroutine(Method())` (HX011) |
 | `async void` | `async Awaitable` + 취소 토큰 (HX012) |
 | `Debug.Log` (정보 로그) | `GameLog.Info` (HX013) |
+| `UnityEngine.UI.Text`, `InputField` (레거시 글자) | `TMP_Text`, `TMP_InputField` (RENDERING_RULES.md 5장) |
 | 정적 가변 필드 | 서비스의 인스턴스 필드 (HX014) |
 
 ## 물리 쿼리

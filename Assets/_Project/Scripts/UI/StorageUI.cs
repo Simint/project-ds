@@ -1,3 +1,4 @@
+using TMPro;
 using System.Collections.Generic;
 using Game.Building;
 using Game.Inventory;
@@ -17,13 +18,13 @@ namespace Game.UI
     {
         [SerializeField] private GameObject panelRoot;
         [SerializeField] private RectTransform listParent;
-        [SerializeField] private Text entryTemplate;
+        [SerializeField] private TMP_Text entryTemplate;
         [SerializeField] private Button depositAllButton;
         [SerializeField] private PlayerInventory playerInventory;
         [SerializeField] private ItemDatabase itemDatabase;
         [SerializeField] private PlayerInputReader inputReader;
 
-        private readonly List<Text> spawnedEntries = new List<Text>();
+        private readonly List<TMP_Text> spawnedEntries = new List<TMP_Text>();
         private StorageContainer currentStorage;
         private int openedFrame = -1;
 
@@ -89,7 +90,7 @@ namespace Game.UI
 
         private void Refresh()
         {
-            foreach (Text entry in spawnedEntries)
+            foreach (TMP_Text entry in spawnedEntries)
                 if (entry != null) Destroy(entry.gameObject);
             spawnedEntries.Clear();
 
@@ -103,7 +104,7 @@ namespace Game.UI
                 ItemDefinition def = itemDatabase != null ? itemDatabase.Find(slot.ItemId) : null;
                 string name = def != null ? def.DisplayName : slot.ItemId;
 
-                Text entry = Instantiate(entryTemplate, listParent);
+                TMP_Text entry = Instantiate(entryTemplate, listParent);
                 entry.gameObject.SetActive(true);
                 entry.text = $"{name} x{slot.Count}";
 

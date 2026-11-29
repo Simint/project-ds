@@ -1,3 +1,4 @@
+using TMPro;
 using System.Collections.Generic;
 using Game.Core;
 using Game.Inventory;
@@ -17,14 +18,14 @@ namespace Game.UI
     {
         [SerializeField] private GameObject panelRoot;
         [SerializeField] private RectTransform listParent;
-        [SerializeField] private Text entryTemplate;
-        [SerializeField] private Text weightText;
+        [SerializeField] private TMP_Text entryTemplate;
+        [SerializeField] private TMP_Text weightText;
         [SerializeField] private PlayerInventory inventory;
         [SerializeField] private ItemDatabase itemDatabase;
         [SerializeField] private PlayerInputReader inputReader;
         [SerializeField] private ItemUseController itemUseController;
 
-        private readonly List<Text> spawnedEntries = new List<Text>();
+        private readonly List<TMP_Text> spawnedEntries = new List<TMP_Text>();
 
         private void Awake()
         {
@@ -95,7 +96,7 @@ namespace Game.UI
 
         private void Refresh()
         {
-            foreach (Text entry in spawnedEntries)
+            foreach (TMP_Text entry in spawnedEntries)
                 if (entry != null) Destroy(entry.gameObject);
             spawnedEntries.Clear();
 
@@ -111,7 +112,7 @@ namespace Game.UI
                 bool spoiled = slot.IsSpoiled(now);
                 if (spoiled) name += " (상함)";
 
-                Text entry = Instantiate(entryTemplate, listParent);
+                TMP_Text entry = Instantiate(entryTemplate, listParent);
                 entry.gameObject.SetActive(true);
                 entry.text = $"{name} x{slot.Count}";
                 entry.color = spoiled ? Color.red : Color.white;

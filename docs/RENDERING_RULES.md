@@ -92,7 +92,8 @@ CinemachinePixelPerfect는 쓰지 않는다.
 - `PixelPerfectCamera`·`CinemachinePixelPerfect`는 쓰지 않는다. Main Camera는 화면 해상도 그대로 렌더링한다.
 - Orthographic Size는 3.9로 둬서 화면 세로 범위가 약 7.8유닛이 되게 한다(1장 기준). Main Camera와 Cinemachine 카메라 렌즈 값을 함께 맞춘다.
 - 따라가기는 Cinemachine + `CinemachineConfiner2D`로 맵 밖을 비추지 않게 한다.
-- 화면 스페이스 UI(`CanvasScaler`)는 Scale With Screen Size, Reference 1920×1080, Match Height(`matchWidthOrHeight = 1`)로 둔다. 카메라가 세로만 고정하고(위) 가로는 화면 비율대로 늘어나는 것과 같은 축으로 맞춰, 와이드 화면에서 모서리 HUD가 카메라 프레이밍과 어긋나지 않게 한다.
+- 화면 스페이스 UI(`CanvasScaler`)는 Scale With Screen Size, Reference 1920×1080, Screen Match Mode **Expand**로 둔다. UI 크기는 1920×1080 기준 픽셀로 정하고, 어떤 해상도에서도 화면 대비 같은 비율로 보인다. 16:9보다 넓은 화면에서는 세로(카메라가 고정하는 축)에 맞춰지고, 4:3처럼 좁은 화면에서는 가로에 맞춰 UI가 화면 밖으로 잘리지 않는다. 모든 캔버스(Boot `UI`, 맵 씬의 캔버스)를 같은 값으로 맞춘다.
+- 글자는 TextMeshPro(`TMP_Text`, `TMP_InputField`)만 쓴다. 레거시 `UnityEngine.UI.Text`·`InputField`는 쓰지 않는다. 글꼴은 TMP 기본 글꼴로 지정된 `Art/Fonts/Galmuri11 SDF`(동적 아틀라스, 한글 포함)다.
 
 ## 6. 패럴랙스
 
