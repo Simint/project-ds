@@ -222,12 +222,13 @@ Boot.unity (항상 로드)                    맵 씬 (한 번에 하나, 가산
 ### 4.3 생존 (`Survival/`)
 
 - `SurvivalStatDefinition`: id, 최대값, 분당 감소량, 0일 때 효과. 스탯은 HP, 허기, 갈증, 체온, 스태미나, 방사능 피폭이다.
-- `SurvivalStats`: 여러 `SurvivalStat`을 묶은 모델. `WorldClock.MinutePassed`마다 갱신하고, `Advanced(minutes)`에서는 한 번에 계산한다.
+- `SurvivalStats`: 여러 `SurvivalStat`을 묶은 모델. `WorldClock.MinutePassed`마다 갱신하고, `Advanced(minutes)`(잠·먼 이동)에서는 1시간 단위로, 그리고 도중에 기한이 끝나는 상태 이상이 있으면 그 시각에서도 끊어 계산한다(`StatusEffects.NextExpiryAfter`). 그래야 지속 시간이 있는 효과가 건너뛴 시간 전체에 적용되지 않는다.
   - 모디파이어(배율·가산)는 출처별로 등록·해제한다: 손 모드, 날씨, 구역, 상태 이상, 난이도, 장비. 저장하지 않는다 (불러온 뒤 환경에서 다시 등록됨).
   - **스태미나는 예외다.** 달리기 키에 실시간으로 반응해야 해서 `SurvivalStats.Tick`이 아니라 `PlayerSurvival.Update`가 `Time.deltaTime`으로 직접 갱신한다(2장 원칙 5의 예외). 나머지 네 스탯(HP·허기·갈증·체온)은 그대로 `WorldClock` 기준이다.
 - 방사능 피폭: 분마다 들어오는 양 = 맵 기본 오염도 + 구역 + 낙진(실외일 때) + 변이 좀비 피격. 여기서 방호 장비 등급만큼 줄인다. 들어오는 양이 0이고 오염 맵이 아니면 서서히 회복한다. 피폭 단계는 `StatusEffect`로 표현한다.
 - `StatusEffectDefinition`: id, 지속(시간 또는 치료할 때까지), 스탯 모디파이어, 이동 보정, 치료 아이템 태그. 출혈, 골절, 식중독·질병, 피폭 단계 1~4가 여기에 해당한다.
 - `StatusEffects`: 현재 걸린 상태 목록 (상태 C# 클래스). 저장 대상이다.
+- **틱당 회복 아이템:** `ConsumableData.appliesStatusEffectId`로 상태 이상을 건다. 그 상태 이상의 스탯 모디파이어 `AdditivePerHour`가 시간당 회복량, `durationMinutes`가 지속 시간이다(총 회복량 = 둘의 곱). 다시 먹으면 겹쳐 쌓이지 않고 남은 시간만 다시 채운다(`StatusEffects.ApplyOrRefresh`). HP 자연 회복 조건(출혈·질병 등)과 따로 계산되므로 출혈 중에도 들어간다.
 - 새 스탯이나 상태 이상은 `add-survival-stat` 스킬 절차를 따른다.
 
 ### 4.4 아이템·인벤토리·제작

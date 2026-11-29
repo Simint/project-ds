@@ -28,6 +28,31 @@ namespace Game.Survival
             EffectApplied?.Invoke(id);
         }
 
+        /// <summary>아이템이 거는 효과(틱당 회복 등)용. 이미 걸려 있으면 남은 시간을 지금부터 다시 꽉 채운다
+        /// (기존 만료가 더 늦으면 그대로 둔다). 효과가 겹쳐 쌓이지는 않는다. 지속 시간이 0이면 Apply와 같다.</summary>
+        public void ApplyOrRefresh(string id, long nowMinute, long durationMinutes)
+        {
+            if (string.IsNullOrEmpty(id)) return;
+            if (!active.TryGetValue(id, out ActiveStatusEffect existing))
+            {
+                Apply(id, nowMinute, durationMinutes);
+                return;
+            }
+            if (durationMinutes <= 0 || existing.UntilMinute <= 0) return;
+            long until = nowMinute + durationMinutes;
+            if (until > existing.UntilMinute) active[id] = new ActiveStatusEffect(id, until);
+        }
+
+        /// <summary>afterMinute보다 늦게 끝나는 효과 중 가장 먼저 끝나는 시각. 없으면 long.MaxValue.
+        /// 잠·이동으로 시간을 건너뛸 때 만료 시각에서 계산을 끊는 데 쓴다.</summary>
+        public long NextExpiryAfter(long afterMinute)
+        {
+            long next = long.MaxValue;
+            foreach (ActiveStatusEffect effect in active.Values)
+                if (effect.UntilMinute > afterMinute && effect.UntilMinute < next) next = effect.UntilMinute;
+            return next;
+        }
+
         public void Cure(string id)
         {
             if (!string.IsNullOrEmpty(id) && active.Remove(id))

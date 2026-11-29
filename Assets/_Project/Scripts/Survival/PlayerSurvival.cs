@@ -177,16 +177,28 @@ namespace Game.Survival
         /// <summary>잠자기·먼 지역 이동처럼 한 번에 몇 시간씩 건너뛸 때, 그 시간을 통째로 한 번에
         /// 계산하지 않고 1시간 단위로 잘라서 돈다 — 그래야 허기·갈증이 중간에 0을 지나는 시점부터
         /// 정확히 "굶는 상태"로 HP가 깎인다(통째로 계산하면 마지막 상태만 보고 전체 시간에 그 규칙을
-        /// 적용해 버린다).
+        /// 적용해 버린다). 도중에 기한이 끝나는 상태 이상이 있으면 그 시각에서도 끊어 그때 풀어 준다.
         /// 건너뛰는 도중 죽으면 남은 시간은 계산하지 않는다 — 죽으면 그 자리에서 바로 부활하므로(PlayerDeath),
         /// 남은 시간이 부활한 몸에 이어 적용되면 또 죽어 사망 주머니가 덮어써질 수 있다.</summary>
         private void HandleAdvanced(long minutes)
         {
-            long wholeHours = minutes / 60;
-            long remainderMinutes = minutes % 60;
+            if (minutes <= 0) return;
+            // Advance는 시각을 먼저 옮긴 뒤 이 이벤트를 쏜다 — 건너뛰기 시작 시각은 지금에서 minutes를 뺀 값.
+            long cursor = (worldClock != null ? worldClock.TotalMinutes : minutes) - minutes;
+            long end = cursor + minutes;
+            StatusEffects effects = statusEffects != null ? statusEffects.Effects : null;
+            effects?.ExpireDue(cursor); // 건너뛰기 직전에 이미 기한이 지난 효과는 계산에 넣지 않는다
             int deathsBefore = deathCount;
-            for (long i = 0; i < wholeHours && deathCount == deathsBefore; i++) TickGameTime(1f);
-            if (remainderMinutes > 0 && deathCount == deathsBefore) TickGameTime(remainderMinutes / 60f);
+            while (cursor < end && deathCount == deathsBefore)
+            {
+                // 1시간 단위로 자르되, 그 안에 끝나는 상태 이상(틱당 회복·질병 등)이 있으면 그 시각에서 끊는다 —
+                // 안 그러면 2시간짜리 회복 효과가 8시간 잠 내내 이어져 정한 총량을 넘는다.
+                long stepEnd = System.Math.Min(end, cursor + 60);
+                if (effects != null) stepEnd = System.Math.Min(stepEnd, effects.NextExpiryAfter(cursor));
+                TickGameTime((stepEnd - cursor) / 60f);
+                cursor = stepEnd;
+                effects?.ExpireDue(cursor);
+            }
             RefreshTemperatureModifier();
         }
 

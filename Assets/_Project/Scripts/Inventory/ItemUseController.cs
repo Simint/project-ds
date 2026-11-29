@@ -88,6 +88,9 @@ namespace Game.Inventory
             if (statusEffects != null && !string.IsNullOrEmpty(def.Consumable.CuresStatusEffectId))
                 statusEffects.Cure(def.Consumable.CuresStatusEffectId);
 
+            if (statusEffects != null && !string.IsNullOrEmpty(def.Consumable.AppliesStatusEffectId))
+                statusEffects.ApplyOrRefresh(def.Consumable.AppliesStatusEffectId);
+
             if (statusEffects != null && def.Consumable.SicknessChance > 0f && Random.value < def.Consumable.SicknessChance)
                 statusEffects.Apply(StatusEffectIds.Sickness);
 

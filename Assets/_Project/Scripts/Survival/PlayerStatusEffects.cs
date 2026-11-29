@@ -52,6 +52,15 @@ namespace Game.Survival
             Effects.Apply(id, now, def.DurationMinutes);
         }
 
+        /// <summary>아이템이 거는 효과용 (StatusEffects.ApplyOrRefresh).</summary>
+        public void ApplyOrRefresh(string id)
+        {
+            StatusEffectDefinition def = database != null ? database.Find(id) : null;
+            if (def == null) return;
+            long now = GameServices.WorldClock != null ? GameServices.WorldClock.TotalMinutes : 0;
+            Effects.ApplyOrRefresh(id, now, def.DurationMinutes);
+        }
+
         public void Cure(string id) => Effects.Cure(id);
 
         /// <summary>불러오기. SetFromSave는 이벤트를 쏘지 않으므로, 이어하기처럼 OnEnable 뒤에 불려도 효과(이동·스탯

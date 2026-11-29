@@ -125,4 +125,25 @@ public sealed class PlayerSurvivalDeathTests
         Assert.AreEqual(1, diedCount);
         Assert.Greater(survival.Stats.Get(StatIds.Hp).Value, 0f);
     }
+
+    [Test]
+    public void AdvancingPastTimedEffect_StopsItsPerHourGainAtExpiry()
+    {
+        // 틱당 회복 효과(시간당 가산 + 지속 시간)는 잠·이동으로 시간을 건너뛰어도 지속 시간만큼만 들어가야 한다.
+        var statusEffects = go.AddComponent<PlayerStatusEffects>();
+        var so = new SerializedObject(survival);
+        so.FindProperty("statusEffects").objectReferenceValue = statusEffects;
+        so.ApplyModifiedPropertiesWithoutUndo();
+        survival.Stats.Get(StatIds.Hp).SetValue(10f);
+        survival.Stats.SetModifier("test", StatIds.Hp, new StatModifier(1f, 6f));
+        statusEffects.Effects.EffectCleared += _ => survival.Stats.ClearModifier("test", StatIds.Hp);
+        statusEffects.Effects.Apply("regen", nowMinute: 0, durationMinutes: 90);
+
+        System.Reflection.MethodInfo handleAdvanced = typeof(PlayerSurvival)
+            .GetMethod("HandleAdvanced", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+        handleAdvanced.Invoke(survival, new object[] { 8L * 60 });
+
+        Assert.IsFalse(statusEffects.Effects.Has("regen"));
+        Assert.AreEqual(10f + 6f * 1.5f, survival.Stats.Get(StatIds.Hp).Value, 0.001f);
+    }
 }
