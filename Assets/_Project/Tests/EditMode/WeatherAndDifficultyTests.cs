@@ -310,4 +310,47 @@ public sealed class WeatherAndDifficultyTests
         Assert.AreEqual(3, stored);
         Assert.AreEqual(0f, partial);
     }
+
+    [Test]
+    public void WeatherSystem_Force_SwitchesNow_CountsRainBefore_AndRollsAgainWhenItEnds()
+    {
+        var rain = RainLike("drizzle", 1000, 1000);
+        var dry = Weather("dry", WeatherKind.Clear, 30, 30);
+        var settings = Make<WeatherSettings>(so => so.FindProperty("fallback").objectReferenceValue = rain);
+        var clock = new FakeWorldClock(0, new WorldSettings("x", 5, 60f));
+        using var seasons = new SeasonSystem(clock);
+        using var weather = new WeatherSystem(clock, seasons, settings, 3);
+        weather.Begin();
+        clock.Tick(10);
+
+        weather.Force(dry);
+        clock.Tick(20);
+
+        Assert.AreSame(dry, weather.Current);
+        Assert.AreEqual(40, weather.EndsAtMinute);
+        Assert.AreEqual(10, weather.RainMinutesTotal);
+
+        clock.Tick(10);
+        Assert.AreSame(rain, weather.Current); // 끝나면 평소처럼 뽑는다(목록이 비어 대체 날씨)
+    }
+
+    [Test]
+    public void WeatherSettings_CollectAll_ListsFallbackAndChancesWithoutDuplicates()
+    {
+        var clear = Weather("clear", WeatherKind.Clear, 10, 10);
+        var snow = Weather("snow", WeatherKind.Snow, 10, 10);
+        var settings = Make<WeatherSettings>(so => so.FindProperty("fallback").objectReferenceValue = clear);
+        var so2 = new SerializedObject(settings);
+        // chances 리스트는 직렬화로 채운다
+        var list = so2.FindProperty("chances");
+        list.arraySize = 2;
+        list.GetArrayElementAtIndex(0).FindPropertyRelative("weather").objectReferenceValue = clear;
+        list.GetArrayElementAtIndex(1).FindPropertyRelative("weather").objectReferenceValue = snow;
+        so2.ApplyModifiedPropertiesWithoutUndo();
+        var results = new List<WeatherDefinition>();
+
+        settings.CollectAll(results);
+
+        CollectionAssert.AreEqual(new[] { clear, snow }, results);
+    }
 }

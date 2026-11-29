@@ -25,5 +25,18 @@ namespace Game.World
                 if (chances[i]?.Weather != null && chances[i].Weather.Id == id) return chances[i].Weather;
             return null;
         }
+
+        /// <summary>대체 날씨와 목록의 날씨를 중복 없이 results에 채운다(치트 창 목록처럼 전체를 훑을 때).</summary>
+        public void CollectAll(List<WeatherDefinition> results)
+        {
+            if (results == null) return;
+            results.Clear();
+            if (fallback != null) results.Add(fallback);
+            for (int i = 0; i < chances.Count; i++)
+            {
+                WeatherDefinition weather = chances[i]?.Weather;
+                if (weather != null && !results.Contains(weather)) results.Add(weather);
+            }
+        }
     }
 }

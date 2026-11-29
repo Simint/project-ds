@@ -45,6 +45,11 @@ namespace Game.Survival
 
         public SurvivalStats Stats => stats ??= new SurvivalStats(database);
 
+        /// <summary>true인 동안 시간 건너뛰기(WorldClock.Advance)에 스탯 계산을 하지 않는다. 치트 창에서 "스탯은 그대로 두고
+        /// 시각만 넘기기"에 쓴다 — 평소 게임 흐름(잠·이동)에서는 켜지 않는다. 기한이 지난 상태 이상은 다음 분에
+        /// 평소처럼 풀린다.</summary>
+        public bool IsTimeSkipStatsSuppressed { get; set; }
+
         /// <summary>HP가 바닥을 찍은 순간 한 번 발행한다. PlayerDeath가 구독해 부활을 처리한다.</summary>
         public event Action Died;
 
@@ -183,6 +188,11 @@ namespace Game.Survival
         private void HandleAdvanced(long minutes)
         {
             if (minutes <= 0) return;
+            if (IsTimeSkipStatsSuppressed)
+            {
+                RefreshTemperatureModifier();
+                return;
+            }
             // Advance는 시각을 먼저 옮긴 뒤 이 이벤트를 쏜다 — 건너뛰기 시작 시각은 지금에서 minutes를 뺀 값.
             long cursor = (worldClock != null ? worldClock.TotalMinutes : minutes) - minutes;
             long end = cursor + minutes;

@@ -146,4 +146,17 @@ public sealed class PlayerSurvivalDeathTests
         Assert.IsFalse(statusEffects.Effects.Has("regen"));
         Assert.AreEqual(10f + 6f * 1.5f, survival.Stats.Get(StatIds.Hp).Value, 0.001f);
     }
+
+    [Test]
+    public void AdvancingWhileStatsSuppressed_LeavesStatsUntouched()
+    {
+        SetField(hp, "changePerGameHour", -30f);
+        survival.IsTimeSkipStatsSuppressed = true;
+
+        System.Reflection.MethodInfo handleAdvanced = typeof(PlayerSurvival)
+            .GetMethod("HandleAdvanced", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+        handleAdvanced.Invoke(survival, new object[] { 5L * 60 });
+
+        Assert.AreEqual(50f, survival.Stats.Get(StatIds.Hp).Value, 0.001f);
+    }
 }

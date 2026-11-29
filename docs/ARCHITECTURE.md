@@ -355,6 +355,8 @@ WorldSaveData (목표 스키마, 지금은 일부만 구현됨)
   - 아이템(`CheatItemPage`): `ItemDatabase.Items` 목록에서 골라 [-] [개수] [+] [획득] → `PlayerInventory.Collect`(다 못 담으면 바닥에 떨어진다). 개수 규칙은 `CheatItemCount`(1~9999).
   - 스탯(`CheatStatPage`): 스탯 DB의 모든 스탯을 한 줄씩. [채우기]·[모두 채우기]는 현재 최대치까지, 최대치 칸 + [적용]은 `SurvivalStat.SetMax`, [최대치 기본값]은 정의 값으로 되돌림. 바꾼 최대치는 **정의 에셋을 바꾸지 않고 저장하지도 않는다**(불러오면 정의 값으로 돌아감).
   - 상태 이상(`CheatStatusEffectPage`): 상태 이상 DB의 모든 효과를 켜고(`PlayerStatusEffects.Apply`, 정의된 지속 시간이 있으면 저절로 풀림) 끈다(`Cure`).
+  - 날씨(`CheatWeatherPage`): 날씨 설정의 모든 날씨(`WeatherSettings.CollectAll`)를 눌러 바로 바꾼다(`WeatherSystem.Force` — 그 날씨의 보통 지속 시간 뒤 평소처럼 다시 뽑음, 계절과 맞지 않는 날씨도 강제로 걸 수 있음).
+  - 시간(`CheatTimePage`): [시]:[분] + [이동]은 다음에 오는 그 시각까지, [+1시간]·[+6시간]·[+1일]은 그만큼 `WorldClock.Advance`로 앞으로만 넘긴다(되돌리기 없음 — 리스폰·부패·날씨 시각이 꼬임). [스탯 유지]가 켜져 있으면 `PlayerSurvival.IsTimeSkipStatsSuppressed`로 넘기는 동안 생존 스탯 계산을 건너뛴다. 날씨·계절·리스폰·빗물 통은 잠을 잔 것처럼 따라온다.
 - 닫기·뒤로: `~`는 어디서든 닫는다. Esc(패드 B)와 왼쪽 위 [뒤로]는 하위 페이지면 메인으로, 메인이면 닫는다. 열린 동안 입력을 잠그고, 다른 창이 잠그고 있으면 열리지 않는다(`IsLockedByOthers`).
 - 새 치트는 하위 페이지 컴포넌트 하나와 메인 페이지 버튼 하나를 더해 늘린다.
 

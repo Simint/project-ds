@@ -75,6 +75,17 @@ namespace Game.World
             CatchUp();
         }
 
+        /// <summary>지금 날씨를 바로 바꾼다(테스트용 치트). 그 날씨의 보통 지속 시간만큼 이어지고, 끝나면 평소처럼
+        /// 계절 가중치로 다음 날씨를 뽑는다. 지금까지 내린 비는 바꾸기 전 날씨 기준으로 먼저 센다.</summary>
+        public void Force(WeatherDefinition weather)
+        {
+            if (weather == null) return;
+            Account(Now);
+            Current = weather;
+            EndsAtMinute = Now + WeatherRules.Duration(weather, random.NextDouble());
+            WeatherChanged?.Invoke(Current);
+        }
+
         private void HandleMinutePassed()
         {
             if (clock == null) return;
