@@ -153,4 +153,31 @@ public sealed class GridContainerTests
 
         Assert.AreEqual(0, axe.Durability);
     }
+
+    [Test]
+    public void SplitToFreeSpot_PutsPieceOutsideTheOriginalCells()
+    {
+        var grid = new GridContainer(2, 1);
+        var stack = new ItemStack(null, "stone", new ItemSpec(10, 0.5f), 6);
+        grid.TryPlace(stack, 0, 0, false);
+
+        ItemStack piece = grid.SplitToFreeSpot(stack, 3);
+
+        Assert.IsNotNull(piece);
+        Assert.AreEqual(3, stack.Count);
+        Assert.AreEqual(3, piece.Count);
+        Assert.AreEqual(1, grid.Find(piece).X);
+        Assert.AreEqual(0, grid.Find(stack).X);
+    }
+
+    [Test]
+    public void SplitToFreeSpot_ReturnsNullWhenNoRoom()
+    {
+        var grid = new GridContainer(1, 1);
+        var stack = new ItemStack(null, "stone", new ItemSpec(10, 0.5f), 6);
+        grid.TryPlace(stack, 0, 0, false);
+
+        Assert.IsNull(grid.SplitToFreeSpot(stack, 3));
+        Assert.AreEqual(6, stack.Count);
+    }
 }

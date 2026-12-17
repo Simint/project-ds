@@ -13,6 +13,9 @@ namespace Game.Items
     {
         [SerializeField] private string id = "";
         [SerializeField] private string displayName = "";
+        [Tooltip("가방 화면 정보 창에 보이는 한두 줄 설명 (비워 두면 표시하지 않는다)")]
+        [TextArea(2, 4)]
+        [SerializeField] private string description = "";
         [SerializeField] private Sprite icon;
         [SerializeField] private int maxStackSize = 20;
         [SerializeField] private float weight = 0.1f;
@@ -33,6 +36,7 @@ namespace Game.Items
 
         public string Id => id;
         public string DisplayName => displayName;
+        public string Description => description;
         public Sprite Icon => icon;
         public int MaxStackSize => maxStackSize;
         public float Weight => weight;

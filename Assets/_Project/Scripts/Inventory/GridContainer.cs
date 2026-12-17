@@ -196,6 +196,24 @@ namespace Game.Inventory
             return piece;
         }
 
+        /// <summary>이 그리드에 있는 묶음을 amount개만큼 떼어 이 그리드의 빈 자리(원래 묶음이 차지한 칸은 빈 칸으로
+        /// 보지 않는다)에 새 묶음으로 놓는다 — 가방 화면의 '나누기'. 위 줄 왼쪽부터, 돌리지 않은 자리를 먼저 찾는다.
+        /// 자리가 없으면 null이고 아무것도 바뀌지 않는다.</summary>
+        public ItemStack SplitToFreeSpot(ItemStack stack, int amount)
+        {
+            if (!Contains(stack) || amount <= 0 || amount >= stack.Count) return null;
+            bool canRotate = stack.Spec.Width != stack.Spec.Height;
+            for (int pass = 0; pass < (canRotate ? 2 : 1); pass++)
+            {
+                bool rotated = pass == 1;
+                for (int cy = 0; cy < Height; cy++)
+                    for (int cx = 0; cx < Width; cx++)
+                        if (CanPlaceFootprint(stack.Spec, cx, cy, rotated))
+                            return SplitTo(stack, amount, cx, cy, rotated);
+            }
+            return null;
+        }
+
         /// <summary>그리드 안 묶음 하나를 쓴다(소비 아이템). 비면 그리드에서 뺀다.</summary>
         public bool TryConsumeOne(ItemStack stack, long nowMinute, out bool wasSpoiled)
         {

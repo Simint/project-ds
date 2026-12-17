@@ -1,45 +1,44 @@
-using TMPro;
-using System.Collections.Generic;
-using Game.Core;
 using Game.Inventory;
-using Game.Items;
 using Game.Player;
+using TMPro;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace Game.UI
 {
     /// <summary>
-    /// 가방 창 (Tab / 패드 Select, docs/design/GAME_DESIGN.md 7). 열려 있는 동안 플레이어 이동을 잠근다.
-    /// [임시 — 그리드 인벤토리 5단계에서 그리드 화면으로 바꾼다] 지금은 소지품(주머니·가방) 묶음을 목록으로
-    /// 보여주고, 항목을 누르면 지금 고른 단축칸에 그 묶음을 등록한다(가방 장비면 장착한다). [장착] 줄을 누르면
-    /// 가방을 벗어 주머니에 넣는다(물건이 들었거나 자리가 없으면 발밑에 떨어뜨린다). 가방을 연 채로 단축칸
-    /// 사용 키를 누르면 등록한 아이템을 쓴다.
+    /// 가방 화면 (Tab / 패드 Select, docs/design/GAME_DESIGN.md 7장 가방 화면). 주머니·가방 그리드, 가방 장비 칸,
+    /// 단축칸 10칸, 무게를 함께 보여 준다. 끌어서 옮기고(R로 돌리기), 같은 종류 위에 놓으면 겹치고, 단축칸에 놓으면
+    /// 등록한다. 오른쪽 클릭 메뉴로 쓰기·장착·나누기·버리기. 열려 있는 동안 플레이어 입력을 잠근다(단축칸 사용
+    /// 키도 — 오른쪽 클릭이 메뉴와 겹치므로 아이템은 메뉴의 '쓰기'로 쓴다).
     /// </summary>
     public sealed class InventoryUI : MonoBehaviour
     {
         [SerializeField] private GameObject panelRoot;
-        [SerializeField] private RectTransform listParent;
-        [SerializeField] private TMP_Text entryTemplate;
         [SerializeField] private TMP_Text weightText;
         [SerializeField] private PlayerInventory inventory;
-        [SerializeField] private ItemDatabase itemDatabase;
         [SerializeField] private PlayerInputReader inputReader;
-        [SerializeField] private ItemUseController itemUseController;
+        [SerializeField] private ItemGridView pocketsView;
+        [SerializeField] private ItemGridView bagView;
+        [SerializeField] private GameObject bagEmptyLabel;
+        [SerializeField] private BagEquipSlotView bagEquipSlot;
+        [SerializeField] private QuickSlotBarView quickSlotBar;
+        [SerializeField] private InventoryDragController dragController;
+        [SerializeField] private ItemTooltipUI tooltip;
+        [SerializeField] private ItemContextMenuUI contextMenu;
 
-        private readonly List<TMP_Text> spawnedEntries = new List<TMP_Text>();
-        private HotbarSelector hotbar;
+        public bool IsOpen => panelRoot != null && panelRoot.activeSelf;
 
         private void Awake()
         {
             if (panelRoot == null) Debug.LogError("[InventoryUI] panelRoot 참조가 비어 있습니다.", this);
-            if (listParent == null) Debug.LogError("[InventoryUI] listParent 참조가 비어 있습니다.", this);
-            if (entryTemplate == null) Debug.LogError("[InventoryUI] entryTemplate 참조가 비어 있습니다.", this);
-            else entryTemplate.gameObject.SetActive(false);
             if (weightText == null) Debug.LogError("[InventoryUI] weightText 참조가 비어 있습니다.", this);
             if (inventory == null) Debug.LogError("[InventoryUI] inventory 참조가 비어 있습니다.", this);
-            if (itemDatabase == null) Debug.LogError("[InventoryUI] itemDatabase 참조가 비어 있습니다.", this);
             if (inputReader == null) Debug.LogError("[InventoryUI] inputReader 참조가 비어 있습니다.", this);
+            if (pocketsView == null) Debug.LogError("[InventoryUI] pocketsView 참조가 비어 있습니다.", this);
+            if (bagView == null) Debug.LogError("[InventoryUI] bagView 참조가 비어 있습니다.", this);
+            if (bagEquipSlot == null) Debug.LogError("[InventoryUI] bagEquipSlot 참조가 비어 있습니다.", this);
+            if (quickSlotBar == null) Debug.LogError("[InventoryUI] quickSlotBar 참조가 비어 있습니다.", this);
+            if (dragController == null) Debug.LogError("[InventoryUI] dragController 참조가 비어 있습니다.", this);
 
             if (panelRoot != null) panelRoot.SetActive(false);
         }
@@ -51,7 +50,7 @@ namespace Game.UI
                 inputReader.ToggleInventoryPressed += HandleTogglePressed;
                 inputReader.UICancelPressed += HandleCancelPressed;
             }
-            if (inventory != null) inventory.Loadout.Changed += HandleModelChanged;
+            if (inventory != null) inventory.Loadout.Changed += HandleLoadoutChanged;
         }
 
         private void OnDisable()
@@ -62,123 +61,70 @@ namespace Game.UI
                 inputReader.UICancelPressed -= HandleCancelPressed;
                 inputReader.SetLocked(this, false); // 열려 있는 채로 비활성화돼도 잠금이 영원히 남지 않게 한다
             }
-            if (inventory != null) inventory.Loadout.Changed -= HandleModelChanged;
+            if (inventory != null) inventory.Loadout.Changed -= HandleLoadoutChanged;
         }
 
-        private void HandleModelChanged()
+        private void HandleLoadoutChanged()
         {
-            if (panelRoot != null && panelRoot.activeSelf) Refresh();
+            if (IsOpen) RefreshLoadout();
         }
 
         private void HandleTogglePressed()
         {
-            if (panelRoot != null && panelRoot.activeSelf) { Hide(); return; }
+            if (IsOpen) { Hide(); return; }
             // 다른 UI(상점·제작대·건설 모드 등)가 이미 잠궈 둔 동안엔 Tab으로 가방까지 겹쳐 열지 않는다.
             if (inputReader != null && inputReader.IsLockedByOthers(this)) return;
             Show();
         }
 
+        /// <summary>Esc: 메뉴가 열려 있으면 메뉴만, 끄는 중이면 끌기만 취소하고, 아니면 창을 닫는다.</summary>
         private void HandleCancelPressed()
         {
-            if (panelRoot != null && panelRoot.activeSelf) Hide();
+            if (!IsOpen) return;
+            if (contextMenu != null && contextMenu.IsOpen) { contextMenu.Hide(); return; }
+            if (dragController != null && dragController.IsDragging) { dragController.Cancel(); RefreshLoadout(); return; }
+            Hide();
         }
 
-        private void Show()
+        public void Show()
         {
             if (panelRoot == null || inventory == null) return;
-            if (hotbar == null) hotbar = inventory.GetComponent<HotbarSelector>(); // 처음 열 때 한 번만 찾는다
-            Refresh();
-            panelRoot.SetActive(true);
-            inputReader?.SetLocked(this, true, allowItemUse: true); // 가방을 연 채로 단축칸 아이템을 쓸 수 있다 (7장)
+            panelRoot.SetActive(true); // 그리드 표시는 켜진 뒤 Awake에서 칸을 만든다 — 먼저 켜고 연결한다
+            PlayerLoadout loadout = inventory.Loadout;
+            if (pocketsView != null) pocketsView.Bind(loadout.Pockets, loadout);
+            RefreshLoadout();
+            inputReader?.SetLocked(this, true);
         }
 
-        private void Hide()
+        public void Hide()
         {
+            if (dragController != null) dragController.Cancel();
+            if (tooltip != null) tooltip.Hide();
+            if (contextMenu != null) contextMenu.Hide();
+            if (pocketsView != null) pocketsView.Bind(null, null);
+            if (bagView != null) bagView.Bind(null, null);
             if (panelRoot != null) panelRoot.SetActive(false);
             inputReader?.SetLocked(this, false);
         }
 
-        private void Refresh()
+        private void RefreshLoadout()
         {
-            foreach (TMP_Text entry in spawnedEntries)
-                if (entry != null) Destroy(entry.gameObject);
-            spawnedEntries.Clear();
-
-            long now = GameServices.WorldClock != null ? GameServices.WorldClock.TotalMinutes : 0;
             PlayerLoadout loadout = inventory.Loadout;
-
-            if (loadout.EquippedBag != null)
-                AddEntry($"[장착] {DisplayName(loadout.EquippedBag.ItemId)} (누르면 벗기)", Color.white, loadout.EquippedBag);
-
-            IReadOnlyList<ItemStack> stacks = inventory.CollectStacks();
-            for (int i = 0; i < stacks.Count; i++)
+            if (bagView != null)
             {
-                ItemStack stack = stacks[i];
-                string where = loadout.Pockets.Contains(stack) ? "주머니" : "가방";
-                string name = DisplayName(stack.ItemId);
-                int spoiledCount = stack.SpoiledCount(now);
-                bool allSpoiled = spoiledCount >= stack.Count;
-                if (allSpoiled) name += " (상함)";
-                else if (spoiledCount > 0) name += $" (상함 {spoiledCount})";
-                int quickSlot = QuickSlotOf(loadout, stack);
-                string quickLabel = quickSlot >= 0 ? $" [단축 {(quickSlot + 1) % 10}]" : "";
-
-                AddEntry($"[{where}] {name} x{stack.Count}{quickLabel}", allSpoiled ? Color.red : Color.white, stack);
+                bool hasBag = loadout.BagGrid != null;
+                if (hasBag) bagView.gameObject.SetActive(true); // 켠 다음 연결해야 칸이 바로 그려진다
+                bagView.Bind(loadout.BagGrid, loadout);
+                bagView.Refresh();
+                if (!hasBag) bagView.gameObject.SetActive(false);
             }
-
+            if (bagEmptyLabel != null) bagEmptyLabel.SetActive(loadout.BagGrid == null);
+            // 단축칸 표시(칸 번호)는 그리드 내용이 안 바뀌어도 달라지므로 주머니도 다시 그린다.
+            if (pocketsView != null) pocketsView.Refresh();
+            if (bagEquipSlot != null) bagEquipSlot.Bind(loadout);
+            if (quickSlotBar != null) quickSlotBar.Bind(loadout);
             if (weightText != null)
-                weightText.text = $"무게: {inventory.TotalWeight:F1} / {inventory.WeightLimit:F0}";
-        }
-
-        private void AddEntry(string text, Color color, ItemStack stack)
-        {
-            TMP_Text entry = Instantiate(entryTemplate, listParent);
-            entry.gameObject.SetActive(true);
-            entry.text = text;
-            entry.color = color;
-
-            Button button = entry.GetComponent<Button>();
-            if (button != null && stack != null)
-            {
-                ItemStack captured = stack;
-                button.onClick.AddListener(() => HandleEntryClicked(captured));
-            }
-            spawnedEntries.Add(entry);
-        }
-
-        private void HandleEntryClicked(ItemStack stack)
-        {
-            if (inventory == null) return;
-            PlayerLoadout loadout = inventory.Loadout;
-
-            if (stack == loadout.EquippedBag)
-            {
-                if (loadout.Pockets.TryFindFreeSpot(stack, out int x, out int y, out bool rotated)
-                    && loadout.TryUnequipBagTo(loadout.Pockets, x, y, rotated)) return;
-                inventory.DropToGround(loadout.UnequipBag());
-                return;
-            }
-
-            if (stack.IsBag && loadout.EquippedBag == null)
-            {
-                loadout.TryEquipBag(stack, loadout.FindContainerOf(stack));
-                return;
-            }
-
-            if (hotbar != null) loadout.AssignQuickSlot(hotbar.SelectedIndex, stack);
-        }
-
-        private string DisplayName(string itemId)
-        {
-            ItemDefinition def = itemDatabase != null ? itemDatabase.Find(itemId) : null;
-            return def != null ? def.DisplayName : itemId;
-        }
-
-        private static int QuickSlotOf(PlayerLoadout loadout, ItemStack stack)
-        {
-            for (int i = 0; i < PlayerLoadout.QuickSlotCount; i++)
-                if (loadout.GetQuickSlotUid(i) == stack.Uid) return i;
-            return -1;
+                weightText.text = $"무게 {inventory.TotalWeight:0.#} / {inventory.WeightLimit:0.#}";
         }
     }
 }

@@ -40,6 +40,7 @@ namespace Game.Player
         private InputAction buildCursorMoveAction;
         private InputAction pointerPositionAction;
         private InputAction toggleCheatAction;
+        private InputAction rotateItemAction;
 
         private Camera mainCamera;
 
@@ -94,6 +95,11 @@ namespace Game.Player
         public event Action AttackPressed;
         /// <summary>R키(패드 오른쪽 스틱 누르기) 후각 탐지 (docs/design/GAME_DESIGN.md 3.2).</summary>
         public event Action SniffPressed;
+
+        /// <summary>가방 화면에서 끌고 있는 아이템을 돌린다(R, docs/design/GAME_DESIGN.md 7장). 잠금과 상관없이
+        /// 늘 보낸다 — 가방 창이 열린 동안만 받는 쪽(InventoryDragController)이 쓴다. 같은 R의 후각 탐지는
+        /// 잠긴 동안 막히므로 둘이 겹치지 않는다.</summary>
+        public event Action RotateItemPressed;
         /// <summary>N키(패드 십자 위) 쪽지 기록 목록. 목록 자신이 잠금을 걸기 때문에 가방처럼 잠금과 무관하게 발행한다.</summary>
         public event Action ToggleNotesPressed;
         public event Action UISubmitPressed;
@@ -153,6 +159,7 @@ namespace Game.Player
             buildCursorMoveAction = map.FindAction("BuildCursorMove", throwIfNotFound: true);
             pointerPositionAction = map.FindAction("PointerPosition", throwIfNotFound: true);
             toggleCheatAction = map.FindAction("ToggleCheat", throwIfNotFound: true);
+            rotateItemAction = map.FindAction("RotateItem", throwIfNotFound: true);
             mainCamera = Camera.main;
 
             hotbarSlotActions = new InputAction[10];
@@ -192,6 +199,7 @@ namespace Game.Player
             buildCursorMoveAction.Enable();
             pointerPositionAction.Enable();
             toggleCheatAction.Enable();
+            rotateItemAction.Enable();
 
             jumpAction.performed += HandleJumpPerformed;
             jumpAction.canceled += HandleJumpCanceled;
@@ -211,6 +219,7 @@ namespace Game.Player
             buildPlaceAction.performed += HandleBuildPlacePerformed;
             buildDemolishAction.performed += HandleBuildDemolishPerformed;
             toggleCheatAction.performed += HandleToggleCheatPerformed;
+            rotateItemAction.performed += HandleRotateItemPerformed;
 
             for (int i = 0; i < hotbarSlotActions.Length; i++)
             {
@@ -240,6 +249,7 @@ namespace Game.Player
             buildPlaceAction.performed -= HandleBuildPlacePerformed;
             buildDemolishAction.performed -= HandleBuildDemolishPerformed;
             toggleCheatAction.performed -= HandleToggleCheatPerformed;
+            rotateItemAction.performed -= HandleRotateItemPerformed;
 
             for (int i = 0; i < hotbarSlotActions.Length; i++)
             {
@@ -270,6 +280,7 @@ namespace Game.Player
             buildCursorMoveAction.Disable();
             pointerPositionAction.Disable();
             toggleCheatAction.Disable();
+            rotateItemAction.Disable();
         }
 
         private void Update()
@@ -373,6 +384,11 @@ namespace Game.Player
         private void HandleSniffPerformed(InputAction.CallbackContext context)
         {
             if (!IsLocked) SniffPressed?.Invoke();
+        }
+
+        private void HandleRotateItemPerformed(InputAction.CallbackContext context)
+        {
+            RotateItemPressed?.Invoke();
         }
 
         private void HandleToggleNotesPerformed(InputAction.CallbackContext context) => ToggleNotesPressed?.Invoke();
