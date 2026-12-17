@@ -5,5 +5,9 @@ namespace Game.Inventory
     public interface IContainerScreen
     {
         void OpenContainer(GridContainer container, string title);
+
+        /// <summary>그 컨테이너가 열려 있으면 화면을 닫는다. 컨테이너가 사라질 때(맵 언로드·철거) 부른다 — 사라진
+        /// 그리드에 물건을 넣으면 저장되지 않고 없어진다.</summary>
+        void CloseContainer(GridContainer container);
     }
 }

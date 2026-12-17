@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Game.Core;
 using Game.Inventory;
 using Game.Player;
@@ -33,11 +34,17 @@ namespace Game.Items
             DeathBagRegistry registry = GameServices.DeathBagRegistry;
             if (registry == null) return;
 
+            // 어려움 난이도에서는 장착했던 가방도 기록에 있다. 가방 칸이 비어 있으면 가방부터 장착해야 나머지
+            // 물건이 그 가방 그리드로 들어간다(기록 순서는 물건 → 가방이다).
+            var stacks = new List<ItemStack>();
             foreach (ItemStackSaveData saved in registry.Current.items)
             {
                 ItemStack stack = InventorySaveMapper.FromData(saved, inventory);
-                if (stack != null) inventory.CollectStack(stack);
+                if (stack == null) continue;
+                if (stack.IsBag && inventory.Loadout.EquippedBag == null && inventory.Loadout.TryEquipBag(stack)) continue;
+                stacks.Add(stack);
             }
+            foreach (ItemStack stack in stacks) inventory.CollectStack(stack);
 
             registry.Clear();
             Destroy(gameObject);

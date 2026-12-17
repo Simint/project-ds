@@ -113,9 +113,19 @@ namespace Game.Survival
                 loadout.RemoveFromStack(stack, stack.Count);
             }
 
-            // 어려움: 장착 장비까지. 가방은 안의 물건을 위에서 이미 뺐으니 빈 가방으로 남긴다.
+            // 어려움: 장착 장비까지. 가방 안의 물건은 보통 위에서 이미 뺐다. 그래도 남은 것(떨어뜨리지 않는 종류)이
+            // 있으면 기록에 따로 적는다 — 기록은 가방 내용물을 담지 못한다.
             if (DeathDropRules.DropsEquipment(scope) && loadout.EquippedBag != null)
-                AddToRecord(record, loadout.UnequipBag());
+            {
+                ItemStack bag = loadout.UnequipBag();
+                if (bag.HasContents)
+                {
+                    var remaining = new List<GridItem>(bag.Contents.Items);
+                    foreach (GridItem item in remaining) AddToRecord(record, item.Stack);
+                    bag.Contents.Clear();
+                }
+                AddToRecord(record, bag);
+            }
 
             registry.Set(record);
         }

@@ -53,18 +53,13 @@ namespace Game.Inventory
 
             if (from == to) return from.SplitTo(stack, amount, x, y, rotated) != null;
 
-            if (!to.CanAccept(stack)) return false;
+            // 떼기 전에 놓을 수 있는지 먼저 본다 — 떼고 나서 실패하면 겹치기 규칙에 막혀 다 되돌리지 못할 수 있다.
+            // 같은 종류는 크기가 같으므로 원래 묶음으로 자리를 검사해도 된다.
+            if (!to.CanPlace(stack, x, y, rotated)) return false;
             ItemStack piece = stack.Split(amount);
-            if (piece == null) return false;
-            if (to.TryPlace(piece, x, y, rotated))
-            {
-                from.NotifyChanged(); // stack의 개수가 줄었으니 from의 무게·표시도 바뀌었다.
-                return true;
-            }
-
-            // 놓지 못했으면 되돌린다.
-            stack.AbsorbFrom(piece, piece.Count);
-            return false;
+            if (piece == null || !to.TryPlace(piece, x, y, rotated)) return false;
+            from.NotifyChanged(); // stack의 개수가 줄었으니 from의 무게·표시도 바뀌었다.
+            return true;
         }
     }
 }

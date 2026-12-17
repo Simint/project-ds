@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using Game.Inventory;
 using Game.Save;
 using NUnit.Framework;
@@ -173,5 +173,23 @@ public sealed class InventorySaveMapperTests
         InventorySaveMapper.RestoreContainer(storage, new ContainerGridSaveData(), AllSpecs(), null);
 
         Assert.AreEqual(0, storage.Items.Count);
+    }
+
+    [Test]
+    public void RestoreBag_WhenNoLongerBag_SendsContentsToOverflow()
+    {
+        var bag = new ItemStack(null, "bag", BagSpec, 1);
+        bag.Contents.TryPlace(new ItemStack(null, "stone", Stone, 3), 0, 0, false);
+        BagSaveData data = InventorySaveMapper.CaptureBag(bag);
+
+        // 정의가 바뀌어 "bag"이 더 이상 가방이 아니다.
+        var specs = new FakeSpecs().Add("stone", Stone).Add("bag", new ItemSpec(1, 1f, width: 2, height: 2));
+        var overflow = new List<ItemStack>();
+        ItemStack restored = InventorySaveMapper.RestoreBag(data, specs, overflow);
+
+        Assert.IsFalse(restored.IsBag);
+        Assert.AreEqual(1, overflow.Count);
+        Assert.AreEqual("stone", overflow[0].ItemId);
+        Assert.AreEqual(3, overflow[0].Count);
     }
 }

@@ -40,6 +40,7 @@ namespace Game.Building
 
         private void OnDisable()
         {
+            if (grid != null) GameServices.ContainerScreen?.CloseContainer(grid);
             Flush();
             GameServices.StorageRegistry?.Unregister(this);
         }

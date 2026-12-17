@@ -64,13 +64,25 @@ namespace Game.Inventory
             return new BagSaveData { bag = ToData(bag), contents = CaptureGrid(bag.Contents) };
         }
 
-        /// <summary>가방과 그 내용물을 되살린다. 가방이 아니게 됐으면 내용물 없이 묶음만 돌려준다.</summary>
+        /// <summary>가방과 그 내용물을 되살린다. 가방이 아니게 됐으면(정의가 바뀜) 내용물은 overflow로 보낸다.</summary>
         public static ItemStack RestoreBag(BagSaveData data, IItemSpecSource specs, List<ItemStack> overflow)
         {
             ItemStack bag = data != null ? FromData(data.bag, specs) : null;
             if (bag == null) return null;
             if (bag.IsBag) RestoreGrid(bag.Contents, data.contents, specs, overflow);
+            else AddAllTo(data.contents, specs, overflow);
             return bag;
+        }
+
+        /// <summary>그리드에 놓지 않고 묶음만 되살려 overflow에 담는다(놓을 그리드가 없어진 내용물).</summary>
+        private static void AddAllTo(List<GridItemSaveData> items, IItemSpecSource specs, List<ItemStack> overflow)
+        {
+            if (items == null || overflow == null) return;
+            foreach (GridItemSaveData item in items)
+            {
+                ItemStack stack = item != null ? FromData(item.stack, specs) : null;
+                if (stack != null) overflow.Add(stack);
+            }
         }
 
         /// <summary>보관함·캐비닛 그리드를 저장한다. 그리드에 놓인 가방의 내용물도 함께 적는다.</summary>
@@ -99,6 +111,7 @@ namespace Game.Inventory
                 if (stack == null && overflow != null)
                     foreach (ItemStack o in overflow) if (o.Uid == bag.bagUid) { stack = o; break; }
                 if (stack != null && stack.IsBag) RestoreGrid(stack.Contents, bag.contents, specs, overflow);
+                else AddAllTo(bag.contents, specs, overflow);
             }
         }
 

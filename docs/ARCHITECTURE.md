@@ -55,7 +55,7 @@ Assets/_Project/
 │   ├── Harvesting/     Harvestable, DigSpot
 │   ├── Survival/       생존 스탯, 상태 이상, 방사능
 │   ├── Items/          ItemDefinition, ItemStack, Pickup, 부패·내구도·연료
-│   ├── Inventory/      인벤토리 모델(슬롯+무게), 핫바, 장비 슬롯
+│   ├── Inventory/      그리드 인벤토리 모델(GridContainer·ItemStack·PlayerLoadout), 단축칸, 저장 변환
 │   ├── Crafting/       RecipeDefinition, CraftingStation, 수리
 │   ├── Building/       BuildGrid, StructureDefinition, 은신처 확장, 농사
 │   ├── Combat/         IDamageable, Health, Hitbox, 무기, 소음
@@ -167,7 +167,7 @@ Boot.unity (항상 로드)                    맵 씬 (한 번에 하나, 가산
 | 컴포넌트 | 저장하는 것 | 리스폰 |
 |---|---|---|
 | `Harvestable` | `Depleted` 여부, 리스폰 시각 | 정의의 리스폰 일수가 지나면 재생성 |
-| `Container`(상자) | 열림 여부, 남은 내용물(아이템 id·수량) | 보급 상자만 리스폰 |
+| `Container`(캐비닛) | state 0 = 아직 안 열림, 1 = 내용물 정해짐. extra = 남은 내용물과 배치(`ContainerGridSaveData` JSON) | 보급 상자만 리스폰 |
 | `LockedDoor` | 잠김/열림(열쇠)/열림(쇠지렛대) (무기로 치면 흔들리기만 해서 부서짐 상태는 없다) | 없음 (영구) |
 | `BreakableWall` | 부서짐 여부 (남은 내구는 저장하지 않는다) | 없음 |
 | `Bridge` | 이어짐 여부 | 없음 |
@@ -208,7 +208,7 @@ Boot.unity (항상 로드)                    맵 씬 (한 번에 하나, 가산
 - `PlayerInputReader`: `Controls.inputactions`를 읽어 이동·조준·버튼을 내보낸다. 게임플레이 코드는 Input System을 직접 만지지 않는다.
 - 이동 파라미터는 `PlayerMovementSettings` ScriptableObject에 모은다. 최고 속도, 가속/감속, 점프 높이, 코요테 타임(0.1s), 점프 버퍼(0.1s), 가변 점프, 최대 낙하 속도가 들어간다.
   - 세 프리셋을 둔다: `walk`(두 발 걷기, 기본), `run`(사람 손 + 달리기 키), `beastRun`(짐승 손 + 달리기 키, 네 발). 짐승 손이라도 달리기 키를 누르지 않으면 `walk`다.
-  - 무게 보정: `InventoryModel.WeightRatio` → 속도·점프 배율 곡선(`AnimationCurve`)
+  - 무게 보정: `PlayerInventory.TotalWeight / WeightLimit` → 속도·점프 배율 곡선(`AnimationCurve`)
   - 부상 보정: 골절이면 속도·점프 배율을 낮춘다.
 - **`PlayerHands`(손 모드):** `HandMode { Human, Beast }`
   - 전환은 `transitionSeconds`(정의 데이터, 값은 `docs/design/`) 동안 걸린다. 그동안 공격과 상호작용을 막는다. 이벤트는 `HandModeChanged`이다.
@@ -241,16 +241,21 @@ Boot.unity (항상 로드)                    맵 씬 (한 번에 하나, 가산
   - `ProtectionData`: 방사능 방호 등급(0~3), 체온 보정
   - `PlaceableData`: 설치할 `StructureDefinition` (은신처에서만)
   - `LoreData`: 읽으면 수집되는 `LoreNoteDefinition`, 해금할 map id (선택)
-- `ItemStack`(상태): `itemId`, `count`, 그리고 인스턴스 값인 `durability`, `charge`, `spoilAtMinute`
-  - 내구도나 연료가 있는 아이템은 최대 스택이 1이다.
-  - 부패하는 아이템끼리 합치면 `spoilAtMinute`는 더 이른 쪽을 따른다.
-  - 부패는 매 분 검사하지 않는다. 표시하거나 사용할 때 `spoilAtMinute`과 현재 시각을 비교한다 (lazy).
-- `InventoryModel`: 고정 슬롯 배열 + 장비 슬롯(머리·몸·손·가방·광원). 총 무게와 한도를 관리하고, 가방은 슬롯 수와 무게 한도를 늘린다. 추가·제거·이동은 이 클래스만 한다.
+- **그리드 인벤토리(`Inventory/`, 순수 C#, 기획은 `docs/design/GAME_DESIGN.md` 7장).** 아이템 정의를 모르는 모델과, 정의를 잇는 MonoBehaviour로 나뉜다.
+  - `ItemSpec`: 모델이 쓰는 정의 값만 담은 값 묶음(최대 겹침 수, 개당 무게, 칸 크기, 가방이면 가방 그리드 크기·무게 한도 보너스). `ItemSpecs.From(ItemDefinition)`으로 만들고, id에서 찾을 때는 `IItemSpecSource`(`PlayerInventory`, `ItemDatabaseSpecSource`)를 쓴다.
+  - `ItemStack`(상태): 한 자리에 겹친 묶음. `Uid`(단축칸·저장용, 나누면 새 묶음은 새 Uid), `ItemId`, 개수, 내구도(-1 = 없음), 신선도 묶음 `SpoilBatch[]`(같은 시각에 상하는 개수끼리. 먹을 때는 가장 먼저 상할 신선한 것부터), 가방이면 내용물 `Contents`(`GridContainer`).
+    - 내구도가 있는 아이템은 겹치지 않는다. 부패는 매 분 검사하지 않고 표시·사용할 때 시각을 비교한다(lazy).
+    - 새로 얻는 아이템은 `ItemStackFactory.CreateFresh`(정의의 부패 시간·최대 내구도 적용)로 만든다.
+  - `GridContainer`: 가로×세로 칸 그리드 하나. 주머니, 가방 장비의 가방 그리드, 보관함, 캐비닛이 모두 이것을 쓴다. 놓기(회전 포함)·빼기·겹치기·나누기·자동 배치·재료 세기를 이 클래스만 한다. `AcceptsFilledBags`가 꺼진 그리드(주머니·가방)에는 빈 가방만 들어간다(중첩 없음). 바뀌면 `Changed`.
+  - `InventoryTransfer`: 그리드 사이 끌어 놓기 한 번(옮기기·겹치기·나눠 옮기기). 자리 바꾸기(스왑)는 없다.
+  - `PlayerLoadout`: 소지품 = 주머니(고정 크기, `PlayerInventorySettings`) + 가방 장비 칸 + 단축칸 10개(묶음 `Uid`를 등록, 소지품 밖으로 나가면 풀림). 자동 배치 순서(겹치기 → 가방 → 주머니)는 `AutoAdd` 한 곳에 있다. 무게 한도 = 기본 + 장착한 가방의 보너스.
+  - `PlayerInventory`(MonoBehaviour): `PlayerLoadout`과 `ItemDatabase`를 잇는다. `Collect`/`CollectStack`은 자동 배치하고 못 넣은 것은 발밑에 떨어뜨린다(물건이 든 가방은 가방 칸이 비어 있으면 장착). `IMaterialSource`, `IItemSpecSource`를 구현한다.
+  - **화면:** `InventoryUI`(가방 화면, Tab)가 주머니·가방 그리드(`ItemGridView`), 가방 장비 칸, 단축칸 등록 줄을 보여 주고, 끌기는 `InventoryDragController`(R로 회전 — 창이 열려 입력이 잠긴 동안만 오므로 후각 탐지와 겹치지 않는다), 정보 창·오른쪽 클릭 메뉴는 `ItemTooltipUI`·`ItemContextMenuUI`가 맡는다. 보관함·캐비닛은 `IContainerScreen.OpenContainer`(구현은 `InventoryUI`, `GameServices.ContainerScreen`)로 열어 컨테이너 그리드를 소지품 옆에 띄운다.
 - `RecipeDefinition`: 재료 목록, 결과물, 필요한 시설 종류(없으면 손 제작), `requiredHand`(대부분 Human)
 - 수리: 작업대 레시피의 한 종류(`IsRepair`)로, 결과물 대신 대상의 내구도를 회복시킨다.
 - **재료 공급원(`IMaterialSource`, MVP 5단계):** 제작·건설·수리는 재료가 어디 있는지 몰라도 되게
   `IMaterialSource`(`CountOf`/`Remove`) 하나로 다룬다. `PlayerInventory`와 보관함(`StorageContainer`)이
-  각각 구현하고, `MaterialSourceAggregator`가 은신처의 모든 보관함(`StorageRegistry`) + 가방을 하나로
+  각각 구현하고(둘 다 가방 안의 재료까지 센다), `MaterialSourceAggregator`가 은신처의 모든 보관함(`StorageRegistry`) + 가방을 하나로
   묶는다. **뺄 때는 보관함을 먼저 쓰고, 모자란 만큼만 가방에서 뺀다** — 가방은 계속 채집하며 채워지는
   공간이라 최대한 비워 두는 쪽이 유리하기 때문이다. 이 순서는 `MaterialSourceAggregator.Remove` 한
   곳에만 있다.
@@ -330,29 +335,33 @@ WorldSaveData (목표 스키마, 지금은 일부만 구현됨)
 ├─ clock           totalMinutes, 현재 날씨 id, 날씨 끝나는 시각
 ├─ player          현재 mapId, spawnPointId(또는 위치), 손 모드,
 │                  stats[{id, value}], statusEffects[{id, untilMinute, data}]
-├─ inventory       slots[{itemId, count, durability, charge, spoilAtMinute}], equipment[...]
+├─ inventory       pockets[{stack, x, y, rotated}], equippedBag{bag, contents}, quickSlots[uid],
+│                  equipment[...]   (stack = {uid, itemId, durability, batches[{count, spoilAtMinute}]})
 ├─ maps            [{ mapId, lastVisitedMinute, objects[{persistentId, state, untilMinute, extra}] }]
 ├─ hub             structures[{id, cell, health, state}], buildArea[...],
-│                  farmPlots[{cell, cropId, plantedMinute}], storage[{cell, items}], powered
+│                  farmPlots[{cell, cropId, plantedMinute}], powered
+│                  (보관함 내용물은 structures의 extra에 ContainerGridSaveData JSON)
 ├─ mapUnlocks      [mapId...]
 ├─ lore            [noteId...]
 └─ deathBag        { mapId, position, items } 또는 null
 ```
 
-3단계에서 구현한 `version 1`은 `settings`, `clock.totalMinutes`, `player`(mapId·위치만), `inventory.slots`(itemId·count만), `maps`만 채운다. `version 2`(4·5단계)에서 `stats`, `statusEffects`, `inventory.slots[].durability`, `hubStructures`가 늘었다. `version 4`(6단계)에서 `deathBag`, `version 5`(7단계)에서 `loreNoteIds`(lore), `version 6`(8단계)에서 `weatherId`·`weatherEndsAtMinute`가 늘었다. `settings`(난이도·계절 길이)는 이어하기 때 `WorldClock.ApplySettings`로 되돌린다. 손 모드·장비·hub의 나머지(파밍·전력)·mapUnlocks는 해당 단계에서 필드를 추가하며 채운다.
+3단계에서 구현한 `version 1`은 `settings`, `clock.totalMinutes`, `player`(mapId·위치만), `inventory.slots`(itemId·count만), `maps`만 채운다. `version 2`(4·5단계)에서 `stats`, `statusEffects`, `inventory.slots[].durability`, `hubStructures`가 늘었다. `version 4`(6단계)에서 `deathBag`, `version 5`(7단계)에서 `loreNoteIds`(lore), `version 6`(8단계)에서 `weatherId`·`weatherEndsAtMinute`가 늘었다. `version 7`에서 그리드 인벤토리로 소지품(`inventorySlots` → `inventory`: 위치·회전, 가방 장비와 내용물, 단축칸, 신선도 묶음)과 사망 주머니가, `version 8`에서 보관함·캐비닛 내용물(`ContainerGridSaveData`)이 바뀌었다. 이 둘은 구조가 통째로 바뀌어 `MinSupportedVersion` = 8이다 — 그보다 옛 파일은 불러오지 않는다(기획에서 옛 저장은 버리기로 함). `settings`(난이도·계절 길이)는 이어하기 때 `WorldClock.ApplySettings`로 되돌린다. 손 모드·장비·hub의 나머지(파밍·전력)·mapUnlocks는 해당 단계에서 필드를 추가하며 채운다.
 
 - `JsonUtility` 또는 Newtonsoft로 `Application.persistentDataPath/saves/<slot>.json`에 저장한다.
 
 **버전과 옛 저장 파일.** `WorldSaveData.CurrentVersion`을 저장 형식이 바뀔 때마다 올린다(필드를 추가·변경할 때마다 — 꼭 호환이 깨지는 변경이 아니어도). 옛 버전 파일을 불러올 때는:
 - 새로 생긴 필드는 `JsonUtility`가 C# 기본값으로 채운다(`durability = -1`, `List<T>`는 빈 리스트 등) — 이 기본값만으로 뜻이 통하는 한(문 닫힘=0, 내구도 없음=-1처럼) 추가 코드가 필요 없다.
-- `SaveService.Load()`가 `data.version < CurrentVersion`이면 `GameLog.Info`로 한 번 남긴다. 그 이상의 처리(별도 변환)는 하지 않는다.
+- `SaveService.Load()`가 `data.version < CurrentVersion`이면 `GameLog.Info`로 한 번 남긴다. 그 이상의 처리(별도 변환)는 하지 않는다. `data.version < MinSupportedVersion`이면 저장이 없는 것으로 본다(null).
+- 런타임 그리드 ↔ 저장 DTO 변환은 `InventorySaveMapper` 한 곳이 한다. `JsonUtility`는 재귀 타입을 못 다루므로 가방 내용물은 한 단계 아래 DTO(`BagSaveData`, `BagContentsSaveData`)로 따로 담는다.
 - 기본값만으로 뜻이 안 통하는 변경(필드 이름을 바꾸거나 구조를 재배치하는 경우)이 생기면 그때 `Save/Migrations/`에 `version`별 변환 코드를 추가한다. 지금까지는 전부 단순 필드 추가라 필요하지 않았다.
 
 ### 4.10.1 화면 UI 공통 (`UI/`)
 
 - 화면 UI는 uGUI + TextMeshPro다. 글자 필드는 `TMP_Text`, 입력 칸은 `TMP_InputField`로 받는다. 글꼴·캔버스 기준은 `RENDERING_RULES.md` 5장.
 - 거의 모든 화면 UI는 Boot의 `UI` 캔버스 하나에 있고(맵 씬 전용 UI만 그 씬의 캔버스), 창마다 패널을 켜고 끄며, 열린 동안 `PlayerInputReader.SetLocked(this, ...)`로 입력을 잠근다. 다른 창이 잠그고 있으면(`IsLockedByOthers`) 열지 않는다.
-- 크기는 1920×1080 기준이다. 초기에 작은 기준으로 만든 묶음(HUD, 단축칸, 가방·제작·보관함·잠·지역 선택 창, 상호작용 안내, 디버그 표시, 은신처 건설 메뉴)은 루트에 `localScale` 2를 걸어 맞췄다 — 새 UI는 처음부터 1920×1080 크기로 만든다.
+- 크기는 1920×1080 기준이다. 초기에 작은 기준으로 만든 묶음(HUD, 단축칸, 제작·잠·지역 선택 창, 상호작용 안내, 디버그 표시, 은신처 건설 메뉴)은 루트에 `localScale` 2를 걸어 맞췄다 — 새 UI는 처음부터 1920×1080 크기로 만든다(그리드 가방 화면은 1배).
+- 코드로 UI 요소를 만드는 공용 도우미는 `UiBuilder`다(그리드 칸·아이템 표시처럼 개수가 바뀌는 것).
 
 ### 4.11 테스트용 치트 창 (`UI/CheatMenuUI`)
 
@@ -378,7 +387,7 @@ WorldSaveData (목표 스키마, 지금은 일부만 구현됨)
 
 1. `Boot` 씬, `GameServices`, `GameLog`, `WorldClock`(`IWorldClock`), `MapDefinition`, `MapLoader`, `SpawnPoint`, `MapTransitionDoor` → 빈 은신처와 빈 주택가를 오가기
 2. 플레이어 이동·점프(`tune-movement`), `PlayerInputReader`, `PlayerHands`(손 전환과 네 발 달리기)
-3. 아이템·인벤토리(슬롯+무게), 채집물(`add-harvestable`), `MapStateRegistry`와 저장
+3. 아이템·인벤토리(슬롯+무게, 이후 그리드 인벤토리로 바뀜 — 4.4), 채집물(`add-harvestable`), `MapStateRegistry`와 저장
 4. 생존 스탯(허기·갈증·체온·스태미나·HP), 상태 이상(출혈·골절·질병), 음식 부패
 5. 제작·수리, 은신처 건설(`add-structure`), 시설(작업대·침대·화로·창고)
 6. 수인 좀비와 들개, 소음, 근접 전투, 사망 주머니

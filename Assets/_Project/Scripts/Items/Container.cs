@@ -17,6 +17,7 @@ namespace Game.Items
     [RequireComponent(typeof(Collider2D), typeof(PersistentId))]
     public sealed class Container : MonoBehaviour, IInteractable, IPersistentObject
     {
+        // 루팅 테이블에 그리드 크기가 없을 때(0) 쓰는 화면 배치 기본 너비. 실제 크기는 테이블의 containerGridSize로 정한다.
         private const int AutoGridWidth = 5;
 
         [SerializeField] private PersistentId persistentId;
@@ -41,6 +42,11 @@ namespace Game.Items
         private void Awake()
         {
             if (persistentId == null) Debug.LogError("[Container] persistentId 참조가 비어 있습니다.", this);
+        }
+
+        private void OnDisable()
+        {
+            if (grid != null) GameServices.ContainerScreen?.CloseContainer(grid);
         }
 
         private void OnDestroy() => SetGrid(null);
@@ -74,11 +80,19 @@ namespace Game.Items
                 return;
             }
 
+            PlayerInventory specs = GameServices.PlayerInventory;
+            if (specs == null)
+            {
+                GameLog.Warning("Container", "PlayerInventory가 없어 캐비닛 내용물을 되살리지 못했습니다.", this);
+                return;
+            }
             ContainerGridSaveData data = string.IsNullOrEmpty(record.Extra) ? null : JsonUtility.FromJson<ContainerGridSaveData>(record.Extra);
             GridContainer restored = CreateGrid(SizeFromSave(data));
             var overflow = new List<ItemStack>();
-            InventorySaveMapper.RestoreContainer(restored, data, GameServices.PlayerInventory, overflow);
-            foreach (ItemStack stack in overflow) restored.TryAutoPlace(stack);
+            InventorySaveMapper.RestoreContainer(restored, data, specs, overflow);
+            foreach (ItemStack stack in overflow)
+                if (!restored.TryAutoPlace(stack))
+                    GameLog.Warning("Container", $"캐비닛에 '{stack.ItemId}' x{stack.Count}를 되살리지 못했습니다.", this);
             SetGrid(restored);
             UpdateScent();
         }

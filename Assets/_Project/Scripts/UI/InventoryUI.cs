@@ -104,7 +104,7 @@ namespace Game.UI
             PlayerLoadout loadout = inventory.Loadout;
             if (pocketsView != null) pocketsView.Bind(loadout.Pockets, loadout);
             RefreshLoadout();
-            inputReader?.SetLocked(this, true);
+            if (inputReader != null) inputReader.SetLocked(this, true);
         }
 
         /// <summary>컨테이너 그리드를 소지품과 함께 연다(보관함·캐비닛의 E).</summary>
@@ -119,6 +119,12 @@ namespace Game.UI
             if (containerView != null) containerView.Bind(container, inventory.Loadout);
         }
 
+        public void CloseContainer(GridContainer container)
+        {
+            if (this == null || container == null || openContainer != container) return; // 종료 중 파괴됐을 수 있다
+            Hide();
+        }
+
         public void Hide()
         {
             if (containerView != null) containerView.Bind(null, null);
@@ -130,7 +136,7 @@ namespace Game.UI
             if (pocketsView != null) pocketsView.Bind(null, null);
             if (bagView != null) bagView.Bind(null, null);
             if (panelRoot != null) panelRoot.SetActive(false);
-            inputReader?.SetLocked(this, false);
+            if (inputReader != null) inputReader.SetLocked(this, false);
         }
 
         /// <summary>컨테이너가 열려 있으면 컨테이너 패널(왼쪽)과 소지품 패널(오른쪽)을 나란히, 아니면 소지품만 가운데.</summary>

@@ -3,6 +3,7 @@ using Game.Core;
 using Game.Save;
 using Game.Crafting;
 using Game.Items;
+using Game.Maps;
 using UnityEngine;
 
 namespace Game.Inventory
@@ -21,6 +22,8 @@ namespace Game.Inventory
 
         private PlayerLoadout loadout;
         private readonly List<ItemStack> stackBuffer = new List<ItemStack>();
+        private readonly List<ItemStack> pendingDrops = new List<ItemStack>();
+        private MapLoader mapLoader;
 
         // GameBootstrap이 Awake에서 저장 파일을 곧바로 복원하므로, 다른 컴포넌트의 Awake 순서에
         // 기대지 않도록 처음 접근하는 시점에 만든다 (직렬화 필드는 Awake 전에 이미 채워져 있다).
@@ -36,6 +39,32 @@ namespace Game.Inventory
         {
             if (itemDatabase == null) Debug.LogError("[PlayerInventory] itemDatabase 참조가 비어 있습니다.", this);
             if (settings == null) Debug.LogError("[PlayerInventory] settings 참조가 비어 있습니다.", this);
+            if (pickupPrefab == null) Debug.LogError("[PlayerInventory] pickupPrefab 참조가 비어 있습니다.", this);
+        }
+
+        private void Start()
+        {
+            mapLoader = GameServices.MapLoader;
+            if (mapLoader != null) mapLoader.MapChanged += HandleMapChanged;
+        }
+
+        private void OnEnable()
+        {
+            if (mapLoader != null) mapLoader.MapChanged += HandleMapChanged;
+        }
+
+        private void OnDisable()
+        {
+            if (mapLoader != null) mapLoader.MapChanged -= HandleMapChanged;
+        }
+
+        /// <summary>불러오기 때 못 담은 것은 맵이 열린 뒤에 떨어뜨린다 — 그전에 만들면 상주 씬(Boot)에 생겨 모든
+        /// 맵에 따라다닌다.</summary>
+        private void HandleMapChanged(MapDefinition map)
+        {
+            if (pendingDrops.Count == 0) return;
+            foreach (ItemStack stack in pendingDrops) CollectStack(stack);
+            pendingDrops.Clear();
         }
 
         /// <summary>갓 얻은 아이템을 넣는다(부패 시각·내구도를 새로 계산한다). 다 못 담으면 남은 만큼
@@ -47,6 +76,13 @@ namespace Game.Inventory
             if (def == null) return;
 
             long now = GameServices.WorldClock != null ? GameServices.WorldClock.TotalMinutes : 0;
+            // 가방은 나눌 수 없는 묶음이라(ItemStack.Split) 여러 개를 한 묶음으로 만들면 놓을 수 없다 — 하나씩 만든다.
+            // 나머지는 자동 배치가 최대 개수 단위로 나눠 놓고, 넘친 것은 한 묶음으로 떨어진다.
+            if (def.IsBag)
+            {
+                for (int i = 0; i < count; i++) CollectStack(ItemStackFactory.CreateFresh(def, 1, now));
+                return;
+            }
             CollectStack(ItemStackFactory.CreateFresh(def, count, now));
         }
 
@@ -70,7 +106,7 @@ namespace Game.Inventory
                 return;
             }
             Pickup pickup = Instantiate(pickupPrefab, transform.position, Quaternion.identity);
-            pickup.Initialize(stack);
+            pickup.Initialize(stack, waitForPlayerExit: true);
         }
 
         public int CountOf(string itemId) => Loadout.CountOf(itemId);
@@ -117,7 +153,12 @@ namespace Game.Inventory
         {
             var overflow = new List<ItemStack>();
             InventorySaveMapper.Restore(Loadout, data, this, overflow);
-            foreach (ItemStack stack in overflow) CollectStack(stack);
+            pendingDrops.Clear();
+            foreach (ItemStack stack in overflow)
+            {
+                if (stack.HasContents && Loadout.EquippedBag == null && Loadout.TryEquipBag(stack)) continue;
+                if (Loadout.AutoAdd(stack) > 0) pendingDrops.Add(stack);
+            }
             InventorySaveMapper.RestoreQuickSlots(Loadout, data);
         }
 

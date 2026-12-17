@@ -128,6 +128,21 @@ public sealed class GridContainerTests
     }
 
     [Test]
+    public void SplitMove_BlockedTarget_KeepsCountEvenAboveMaxStack()
+    {
+        // 정의의 최대 개수가 줄어든 뒤 불러온 묶음처럼 최대보다 많이 든 묶음 — 되돌리기가 겹치기 한도에 막히면 안 된다.
+        var lowMax = new ItemSpec(3, 0.1f);
+        var from = new GridContainer(2, 2);
+        var to = new GridContainer(1, 1);
+        to.TryPlace(new ItemStack(null, "wood", Small, 1), 0, 0, false);
+        var stack = new ItemStack(null, "stone", lowMax, 6);
+        from.TryPlace(stack, 0, 0, false);
+
+        Assert.IsFalse(InventoryTransfer.TrySplitMove(from, stack, 2, to, 0, 0, false));
+        Assert.AreEqual(6, stack.Count);
+    }
+
+    [Test]
     public void CountAndRemove_IncludeItemsInsideStoredBag()
     {
         var storage = new GridContainer(4, 4, acceptsFilledBags: true);
