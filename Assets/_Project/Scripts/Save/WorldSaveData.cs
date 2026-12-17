@@ -17,13 +17,14 @@ namespace Game.Save
         /// slotIndex 추가(가방·보관함을 정확히 같은 칸에 복원). 4 = deathBag(MVP 6단계, mapId가 비어
         /// 있으면 "주머니 없음"). 5 = loreNoteIds(MVP 7단계 쪽지 기록, 없으면 빈 목록). 6 = weatherId·weatherEndsAtMinute·rainMinutesTotal(MVP 8단계, 없으면 새로 뽑음). 7 = 그리드 인벤토리
         /// (inventorySlots → inventory: 그리드 위치·회전, 장착한 가방과 내용물, 단축칸, 신선도 묶음; 사망 주머니도
-        /// 묶음 목록으로). 옛 버전 파일을 불러올 때 새로 생긴 필드는 JsonUtility가 C# 기본값(필드 초기값, 예:
+        /// 묶음 목록으로). 8 = 보관함(StructureSaveData.extra)·캐비닛(ObjectSaveData.extra)의 내용물이 그리드
+        /// (ContainerGridSaveData)로 바뀜, 캐비닛 state 1 = 내용물이 정해짐(옛: 털림). 옛 버전 파일을 불러올 때 새로 생긴 필드는 JsonUtility가 C# 기본값(필드 초기값, 예:
         /// deathBag.mapId "")으로 채운다. 단 MinSupportedVersion보다 옛 파일은 버린다(SaveService.Load).</summary>
-        public const int CurrentVersion = 7;
+        public const int CurrentVersion = 8;
 
-        /// <summary>이보다 옛 저장 파일은 불러오지 않는다 — 7에서 소지품 구조가 통째로 바뀌어 기본값으로 채울 수
-        /// 없다(docs/design/GAME_DESIGN.md 7장, 그리드 인벤토리 도입 때 옛 저장은 버리기로 함).</summary>
-        public const int MinSupportedVersion = 7;
+        /// <summary>이보다 옛 저장 파일은 불러오지 않는다 — 7·8에서 소지품·보관함·캐비닛 구조가 통째로 바뀌어
+        /// 기본값으로 채울 수 없다(docs/design/GAME_DESIGN.md 7장, 그리드 인벤토리 도입 때 옛 저장은 버리기로 함).</summary>
+        public const int MinSupportedVersion = 8;
 
         public int version = CurrentVersion;
         public WorldSettings settings;
@@ -41,21 +42,6 @@ namespace Game.Save
         public string weatherId = "";
         public long weatherEndsAtMinute;
         public long rainMinutesTotal;
-    }
-
-    /// <summary>옛 슬롯 방식 칸 하나. 지금은 설치한 보관함의 내용물 JSON에만 쓴다(그리드 인벤토리 6단계에서
-    /// 보관함도 그리드로 바꾸면 지운다).</summary>
-    [Serializable]
-    public sealed class InventorySlotData
-    {
-        public string itemId;
-        public int count;
-        public long spoilAtMinute;
-        public int durability = -1;
-
-        /// <summary>어느 칸이었는지(가방·보관함 모두 공용). -1 = 모른다(버전 3 이전 저장 파일) — 그러면
-        /// 빈 칸부터 채우는 옛 방식으로 되돌린다.</summary>
-        public int slotIndex = -1;
     }
 
     /// <summary>은신처에 설치된 구조물 하나 (ARCHITECTURE.md 4.5, add-structure 스킬 5절). PersistentId가

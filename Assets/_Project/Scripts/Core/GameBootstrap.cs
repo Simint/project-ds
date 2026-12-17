@@ -33,7 +33,7 @@ namespace Game.Core
         [SerializeField] private PlayerInputReader playerInputReader;
         [SerializeField] private PlayerSurvival playerSurvival;
         [SerializeField] private PlayerStatusEffects playerStatusEffects;
-        [SerializeField] private StorageUI storageUI;
+        [SerializeField] private InventoryUI inventoryUI;
         [SerializeField] private CraftingUI craftingUI;
         [SerializeField] private SleepUI sleepUI;
         [SerializeField] private LoreNotesUI loreNotesUI;
@@ -61,7 +61,7 @@ namespace Game.Core
             if (playerInputReader == null) Debug.LogError("[GameBootstrap] playerInputReader 참조가 비어 있습니다.", this);
             if (playerSurvival == null) Debug.LogError("[GameBootstrap] playerSurvival 참조가 비어 있습니다.", this);
             if (playerStatusEffects == null) Debug.LogError("[GameBootstrap] playerStatusEffects 참조가 비어 있습니다.", this);
-            if (storageUI == null) Debug.LogError("[GameBootstrap] storageUI 참조가 비어 있습니다.", this);
+            if (inventoryUI == null) Debug.LogError("[GameBootstrap] inventoryUI 참조가 비어 있습니다.", this);
             if (craftingUI == null) Debug.LogError("[GameBootstrap] craftingUI 참조가 비어 있습니다.", this);
             if (sleepUI == null) Debug.LogError("[GameBootstrap] sleepUI 참조가 비어 있습니다.", this);
             if (loreNotesUI == null) Debug.LogError("[GameBootstrap] loreNotesUI 참조가 비어 있습니다.", this);
@@ -81,7 +81,7 @@ namespace Game.Core
             GameServices.RegisterMapLoader(mapLoader);
             GameServices.RegisterTravelMenu(travelMenu);
             GameServices.RegisterPlayer(playerInventory, playerInputReader);
-            GameServices.RegisterStorageUI(storageUI);
+            GameServices.RegisterContainerScreen(inventoryUI);
             GameServices.RegisterCraftingUI(craftingUI);
             GameServices.RegisterSleepUI(sleepUI);
             GameServices.RegisterLoreNotesUI(loreNotesUI);

@@ -46,25 +46,8 @@ namespace Game.Inventory
             ItemDefinition def = FindDefinitionOrWarn(itemId);
             if (def == null) return;
 
-            long spoilAt = 0;
-            if (def.IsConsumable && def.Consumable.SpoilMinutes > 0)
-            {
-                long now = GameServices.WorldClock != null ? GameServices.WorldClock.TotalMinutes : 0;
-                spoilAt = now + def.Consumable.SpoilMinutes;
-            }
-            int durability = def.IsTool ? def.Tool.MaxDurability : -1;
-
-            CollectStack(new ItemStack(null, itemId, ItemSpecs.From(def), count, spoilAt, durability));
-        }
-
-        /// <summary>이미 부패 시각·내구도가 정해진 아이템을 그대로 받는다(옛 슬롯 방식의 보관함 꺼내기,
-        /// 사망 주머니 회수처럼 "이미 있던" 아이템을 옮길 때 — 상태를 잃지 않는다).</summary>
-        public void CollectWithState(string itemId, int count, long spoilAtMinute, int durability)
-        {
-            if (count <= 0) return;
-            ItemDefinition def = FindDefinitionOrWarn(itemId);
-            if (def == null) return;
-            CollectStack(new ItemStack(null, itemId, ItemSpecs.From(def), count, spoilAtMinute, durability));
+            long now = GameServices.WorldClock != null ? GameServices.WorldClock.TotalMinutes : 0;
+            CollectStack(ItemStackFactory.CreateFresh(def, count, now));
         }
 
         /// <summary>묶음 하나를 자동 배치로 넣는다. 다 못 담으면 남은 만큼 땅에 떨어뜨린다. 물건이 든 가방은 주머니·

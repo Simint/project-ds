@@ -138,4 +138,40 @@ public sealed class InventorySaveMapperTests
         Assert.AreEqual(stack.Uid, copy.Uid);
         Assert.AreEqual(5, copy.Durability);
     }
+
+    [Test]
+    public void ContainerRoundTrip_KeepsFilledBagContents()
+    {
+        var storage = new GridContainer(6, 4, acceptsFilledBags: true);
+        var bag = new ItemStack(null, "bag", BagSpec, 1);
+        bag.Contents.TryPlace(new ItemStack(null, "stone", Stone, 4), 1, 0, false);
+        Assert.IsTrue(storage.TryPlace(bag, 0, 0, false));
+        Assert.IsTrue(storage.TryPlace(new ItemStack(null, "stick", Stick, 1, 0, 9), 3, 1, true));
+
+        string json = JsonUtility.ToJson(InventorySaveMapper.CaptureContainer(storage));
+        var restored = new GridContainer(6, 4, acceptsFilledBags: true);
+        var overflow = new List<ItemStack>();
+        InventorySaveMapper.RestoreContainer(restored, JsonUtility.FromJson<ContainerGridSaveData>(json), AllSpecs(), overflow);
+
+        Assert.AreEqual(0, overflow.Count);
+        ItemStack restoredBag = restored.FindByUid(bag.Uid);
+        Assert.IsNotNull(restoredBag);
+        Assert.AreEqual(4, restoredBag.Contents.CountOf("stone"));
+        Assert.AreEqual(1, restoredBag.Contents.Items[0].X);
+        GridItem stick = restored.Find(restored.FindByUid(storage.ItemAt(3, 1).Stack.Uid));
+        Assert.IsTrue(stick.IsRotated);
+        Assert.AreEqual(9, stick.Stack.Durability);
+        Assert.AreEqual(4, restored.CountOf("stone"), "보관함 재료 수에 가방 안 재료도 들어간다(제작·건설에 쓰임)");
+    }
+
+    [Test]
+    public void RestoreContainer_ClearsPreviousContents()
+    {
+        var storage = new GridContainer(2, 2, acceptsFilledBags: true);
+        storage.TryAutoPlace(new ItemStack(null, "stone", Stone, 2));
+
+        InventorySaveMapper.RestoreContainer(storage, new ContainerGridSaveData(), AllSpecs(), null);
+
+        Assert.AreEqual(0, storage.Items.Count);
+    }
 }

@@ -7,8 +7,6 @@ namespace Game.Inventory
     [CreateAssetMenu(menuName = "Game/Inventory/Player Inventory Settings")]
     public sealed class PlayerInventorySettings : ScriptableObject
     {
-        [Tooltip("옛 슬롯 방식의 칸 수. 그리드 인벤토리 3단계에서 PlayerInventory가 주머니로 바뀌면 지운다.")]
-        [SerializeField] private int slotCount = 0;
         [Tooltip("주머니 그리드의 가로 칸 수 (장비와 상관없이 고정)")]
         [SerializeField] private int pocketWidth = 0;
         [Tooltip("주머니 그리드의 세로 칸 수")]
@@ -16,7 +14,6 @@ namespace Game.Inventory
         [Tooltip("가방 장비 없이의 무게 한도. 가방을 장착하면 가방의 보너스만큼 늘어난다.")]
         [SerializeField] private float weightLimit = 0f;
 
-        public int SlotCount => slotCount;
         public int PocketWidth => pocketWidth;
         public int PocketHeight => pocketHeight;
         public float WeightLimit => weightLimit;

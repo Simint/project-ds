@@ -5,15 +5,15 @@ using Game.Inventory;
 using Game.Items;
 using Game.Player;
 using Game.Save;
-using Game.UI;
 using UnityEngine;
 
 namespace Game.Building
 {
     /// <summary>
-    /// 은신처 보관함 (docs/design/GAME_DESIGN.md 8, MVP 5단계). InventoryModel을 그대로 재사용해 슬롯
-    /// 여러 개를 가지며, IMaterialSource로 제작·건설·수리에 쓰인다. 내용물은 StructureInstance.Extra에
-    /// JSON으로 바로바로 되돌려 써서(Flush), 씬이 언로드돼도 HubStructureRegistry를 통해 남는다.
+    /// 은신처 보관함 (docs/design/GAME_DESIGN.md 8장, 7장 그리드 인벤토리). 그리드 하나(크기는 StructureDefinition의
+    /// StorageGridSize)를 가지며 물건이 든 가방도 그대로 넣을 수 있다. IMaterialSource로 제작·건설·수리에 쓰인다
+    /// (가방 안의 재료까지 센다). 내용물은 바뀔 때마다 StructureInstance.Extra에 JSON으로 적어(Flush), 씬이
+    /// 언로드돼도 HubStructureRegistry를 통해 남는다.
     /// </summary>
     public sealed class StorageContainer : MonoBehaviour, IMaterialSource, IInteractable
     {
@@ -21,9 +21,9 @@ namespace Game.Building
         [SerializeField] private string interactPrompt = "보관함 열기";
 
         private StructureInstance structureInstance;
-        private InventoryModel model;
+        private GridContainer grid;
 
-        public InventoryModel Model => model ??= BuildFromExtra();
+        public GridContainer Grid => grid ??= BuildFromExtra();
 
         public string InteractPrompt => interactPrompt;
         public HandRequirement RequiredHand => HandRequirement.Any;
@@ -46,93 +46,57 @@ namespace Game.Building
 
         public void Interact(GameObject interactor)
         {
-            StorageUI ui = GameServices.StorageUI;
-            if (ui == null)
+            var screen = GameServices.ContainerScreen;
+            if (screen == null)
             {
-                GameLog.Warning("StorageContainer", "GameServices.StorageUI가 등록되지 않았습니다.", this);
+                GameLog.Warning("StorageContainer", "GameServices.ContainerScreen이 등록되지 않았습니다.", this);
                 return;
             }
-            ui.Show(this);
+            screen.OpenContainer(Grid, structureInstance != null && structureInstance.Definition != null
+                ? structureInstance.Definition.DisplayName
+                : "보관함");
         }
 
-        public int CountOf(string itemId) => Model.CountOf(itemId);
+        public int CountOf(string itemId) => Grid.CountOf(itemId);
 
-        public int Remove(string itemId, int count)
+        public int Remove(string itemId, int count) => Grid.RemoveItems(itemId, count); // Changed → Flush
+
+        /// <summary>철거할 때 내용물을 통째로 꺼낸다(그리드는 비운다).</summary>
+        public List<ItemStack> TakeAll()
         {
-            int removed = Model.Remove(itemId, count);
-            if (removed > 0) Flush();
-            return removed;
+            var all = new List<ItemStack>();
+            foreach (GridItem item in Grid.Items) all.Add(item.Stack);
+            Grid.Clear();
+            return all;
         }
 
-        public IEnumerable<(string itemId, int count, long spoilAtMinute, int durability)> EnumerateSlots()
+        private GridContainer BuildFromExtra()
         {
-            foreach (InventorySlot slot in Model.Slots)
-                if (slot != null && !slot.IsEmpty) yield return (slot.ItemId, slot.Count, slot.SpoilAtMinute, slot.Durability);
-        }
-
-        /// <summary>업그레이드로 칸을 늘릴 자리 — 지금은 아무도 부르지 않는다 (MVP 5단계 범위 밖).</summary>
-        public void ExpandSlots(int additionalSlots)
-        {
-            // TODO(업그레이드 레시피가 생기면): 더 큰 InventoryModel을 만들어 기존 슬롯을 옮겨 담는다.
-        }
-
-        private InventoryModel BuildFromExtra()
-        {
-            int slotCount = structureInstance != null && structureInstance.Definition != null
-                ? Mathf.Max(1, structureInstance.Definition.StorageSlotCount)
-                : 1;
-            var built = new InventoryModel(slotCount);
+            Vector2Int size = structureInstance != null && structureInstance.Definition != null
+                ? structureInstance.Definition.StorageGridSize
+                : Vector2Int.one;
+            var built = new GridContainer(Mathf.Max(1, size.x), Mathf.Max(1, size.y), acceptsFilledBags: true);
 
             string json = structureInstance != null ? structureInstance.Extra : null;
             if (!string.IsNullOrEmpty(json))
             {
-                StorageContentsData data = JsonUtility.FromJson<StorageContentsData>(json);
-                if (data?.slots != null)
-                {
-                    foreach (InventorySlotData slot in data.slots)
-                    {
-                        ItemDefinition def = itemDatabase != null ? itemDatabase.Find(slot.itemId) : null;
-                        if (def == null) continue;
-                        if (slot.slotIndex >= 0 && slot.slotIndex < built.SlotCount)
-                            built.SetSlotExact(slot.slotIndex, slot.itemId, slot.count, def.EffectiveMaxStackSize, def.Weight, slot.spoilAtMinute, slot.durability);
-                        else
-                            built.TryAdd(slot.itemId, slot.count, def.EffectiveMaxStackSize, def.Weight, slot.spoilAtMinute, slot.durability);
-                    }
-                }
+                ContainerGridSaveData data = JsonUtility.FromJson<ContainerGridSaveData>(json);
+                var overflow = new List<ItemStack>();
+                InventorySaveMapper.RestoreContainer(built, data, new ItemDatabaseSpecSource(itemDatabase), overflow);
+                foreach (ItemStack stack in overflow)
+                    if (!built.TryAutoPlace(stack))
+                        GameLog.Warning("StorageContainer", $"보관함 크기가 줄어 '{stack.ItemId}' x{stack.Count}를 되살리지 못했습니다.", this);
             }
 
-            built.Changed += FlushModel;
-            model = built;
+            built.Changed += Flush;
+            grid = built;
             return built;
         }
 
-        private void FlushModel() => Flush();
-
         private void Flush()
         {
-            if (structureInstance == null || model == null) return;
-            var data = new StorageContentsData();
-            IReadOnlyList<InventorySlot> slots = model.Slots;
-            for (int i = 0; i < slots.Count; i++)
-            {
-                InventorySlot slot = slots[i];
-                if (slot == null || slot.IsEmpty) continue;
-                data.slots.Add(new InventorySlotData
-                {
-                    itemId = slot.ItemId,
-                    count = slot.Count,
-                    spoilAtMinute = slot.SpoilAtMinute,
-                    durability = slot.Durability,
-                    slotIndex = i
-                });
-            }
-            structureInstance.Extra = JsonUtility.ToJson(data);
-        }
-
-        [System.Serializable]
-        private sealed class StorageContentsData
-        {
-            public List<InventorySlotData> slots = new List<InventorySlotData>();
+            if (structureInstance == null || grid == null) return;
+            structureInstance.Extra = JsonUtility.ToJson(InventorySaveMapper.CaptureContainer(grid));
         }
     }
 }

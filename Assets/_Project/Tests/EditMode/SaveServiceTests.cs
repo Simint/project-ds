@@ -158,7 +158,7 @@ public sealed class SaveServiceTests
     [Test]
     public void Load_ReturnsNull_ForFilesOlderThanMinSupportedVersion()
     {
-        // 그리드 인벤토리 이전(버전 6) 저장 파일 — 소지품 구조가 달라 버린다.
+        // 그리드 인벤토리 이전(버전 6) 저장 파일 — 소지품 구조가 달라 버린다(최소 지원 버전 미만이면 모두 같다).
         Directory.CreateDirectory(tempDir);
         string legacyJson = "{\"version\":6,\"inventorySlots\":[{\"itemId\":\"wood_log\",\"count\":3,\"spoilAtMinute\":0,\"durability\":-1}]}";
         File.WriteAllText(Path.Combine(tempDir, "slot0.json"), legacyJson);

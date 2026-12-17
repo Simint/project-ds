@@ -73,6 +73,35 @@ namespace Game.Inventory
             return bag;
         }
 
+        /// <summary>보관함·캐비닛 그리드를 저장한다. 그리드에 놓인 가방의 내용물도 함께 적는다.</summary>
+        public static ContainerGridSaveData CaptureContainer(GridContainer grid)
+        {
+            var data = new ContainerGridSaveData { items = CaptureGrid(grid) };
+            if (grid == null) return data;
+            foreach (GridItem item in grid.Items)
+                if (item.Stack.HasContents)
+                    data.bagContents.Add(new BagContentsSaveData { bagUid = item.Stack.Uid, contents = CaptureGrid(item.Stack.Contents) });
+            return data;
+        }
+
+        /// <summary>그리드를 비우고 저장된 대로 되살린다. 저장된 자리에 못 놓은 것은 overflow에 담는다.</summary>
+        public static void RestoreContainer(GridContainer grid, ContainerGridSaveData data, IItemSpecSource specs, List<ItemStack> overflow)
+        {
+            if (grid == null) return;
+            grid.Clear();
+            if (data == null) return;
+            RestoreGrid(grid, data.items, specs, overflow);
+            if (data.bagContents == null) return;
+            foreach (BagContentsSaveData bag in data.bagContents)
+            {
+                if (bag == null) continue;
+                ItemStack stack = grid.FindByUid(bag.bagUid);
+                if (stack == null && overflow != null)
+                    foreach (ItemStack o in overflow) if (o.Uid == bag.bagUid) { stack = o; break; }
+                if (stack != null && stack.IsBag) RestoreGrid(stack.Contents, bag.contents, specs, overflow);
+            }
+        }
+
         public static PlayerInventorySaveData Capture(PlayerLoadout loadout)
         {
             var data = new PlayerInventorySaveData { pockets = CaptureGrid(loadout.Pockets) };

@@ -41,7 +41,8 @@ namespace Game.Core
         public static LoreNotesUI LoreNotesUI { get; private set; }
         public static BuildModeController BuildModeController { get; private set; }
         public static BuildGrid BuildGrid { get; private set; }
-        public static StorageUI StorageUI { get; private set; }
+        /// <summary>보관함·캐비닛을 여는 화면(가방 화면이 맡는다).</summary>
+        public static IContainerScreen ContainerScreen { get; private set; }
         public static CraftingUI CraftingUI { get; private set; }
         public static SleepUI SleepUI { get; private set; }
         public static bool IsReady { get; private set; }
@@ -94,7 +95,7 @@ namespace Game.Core
         /// <summary>BuildModeController와 같은 이유로 은신처 씬이 열려 있을 때만 등록·해제한다.</summary>
         public static void RegisterBuildGrid(BuildGrid grid) => BuildGrid = grid;
 
-        public static void RegisterStorageUI(StorageUI ui) => StorageUI = ui;
+        public static void RegisterContainerScreen(IContainerScreen screen) => ContainerScreen = screen;
         public static void RegisterCraftingUI(CraftingUI ui) => CraftingUI = ui;
         public static void RegisterSleepUI(SleepUI ui) => SleepUI = ui;
 
@@ -140,7 +141,7 @@ namespace Game.Core
             LoreNotesUI = null;
             BuildModeController = null;
             BuildGrid = null;
-            StorageUI = null;
+            ContainerScreen = null;
             CraftingUI = null;
             SleepUI = null;
             IsReady = false;

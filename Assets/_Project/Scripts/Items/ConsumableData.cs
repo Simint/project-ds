@@ -5,7 +5,7 @@ namespace Game.Items
     /// <summary>
     /// 먹거나 쓸 수 있는 아이템의 효과 (ARCHITECTURE.md 4.4, docs/design/GAME_DESIGN.md 5.5, 5.4).
     /// spoilMinutes가 0보다 크면 부패하는 아이템이고, spoiledItemId가 그 뒤 표시·사용에 쓰일 아이템이다
-    /// (부패는 lazy — InventorySlot.SpoilAtMinute과 비교해서 그때그때 판단, 저장된 itemId는 바꾸지 않는다).
+    /// (부패는 lazy — 묶음의 신선도 묶음(SpoilBatch) 시각과 비교해서 그때그때 판단, 저장된 itemId는 바꾸지 않는다).
     /// curesStatusEffectId는 붕대·부목·약처럼 상태 이상을 치료하는 아이템에, appliesStatusEffectId는 틱당
     /// 회복처럼 상태 이상을 거는 아이템에 쓴다.
     /// </summary>

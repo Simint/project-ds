@@ -199,8 +199,9 @@ namespace Game.Building
             if (instance.Definition.Station != StationKind.Storage) return;
             StorageContainer storage = instance.GetComponent<StorageContainer>();
             if (storage == null) return;
-            foreach ((string itemId, int count, long spoilAtMinute, int durability) in storage.EnumerateSlots())
-                playerInventory.CollectWithState(itemId, count, spoilAtMinute, durability);
+            // 내용물을 그대로(신선도·내구도·가방 안 물건까지) 소지품으로, 못 담으면 발밑에.
+            foreach (ItemStack stack in storage.TakeAll())
+                playerInventory.CollectStack(stack);
         }
     }
 }
