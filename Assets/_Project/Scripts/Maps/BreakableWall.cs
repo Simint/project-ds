@@ -83,7 +83,7 @@ namespace Game.Maps
         private void WearHeldTool(PlayerHeldItem held)
         {
             if (settings.WallToolDurabilityCost <= 0 || held == null || held.Inventory == null) return;
-            held.Inventory.Model.DamageTool(held.SelectedSlotIndex, settings.WallToolDurabilityCost);
+            held.DamageSelectedTool(settings.WallToolDurabilityCost);
         }
 
         public ObjectStateRecord Capture() => new ObjectStateRecord(broken ? 1 : 0, 0, null);

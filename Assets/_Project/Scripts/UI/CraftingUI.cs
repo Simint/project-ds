@@ -99,7 +99,7 @@ namespace Game.UI
 
                 bool handAllowed = hands == null || hands.AllowsHand(recipe.RequiredHand);
                 bool canCraft = handAllowed && (recipe.IsRepair
-                    ? FindDamagedToolSlot(recipe.ResultItemId) >= 0 && materials.HasAllIngredients(recipe.Ingredients)
+                    ? FindDamagedTool(recipe.ResultItemId) != null && materials.HasAllIngredients(recipe.Ingredients)
                     : materials.HasAllIngredients(recipe.Ingredients));
 
                 TMP_Text entry = Instantiate(entryTemplate, listParent);
@@ -136,11 +136,11 @@ namespace Game.UI
 
             if (recipe.IsRepair)
             {
-                int slotIndex = FindDamagedToolSlot(recipe.ResultItemId);
+                ItemStack damaged = FindDamagedTool(recipe.ResultItemId);
                 ItemDefinition toolDef = itemDatabase != null ? itemDatabase.Find(recipe.ResultItemId) : null;
-                if (slotIndex < 0 || toolDef == null || !toolDef.IsTool) return;
+                if (damaged == null || toolDef == null || !toolDef.IsTool) return;
                 if (!materials.TryConsume(recipe.Ingredients)) return;
-                playerInventory.Model.RepairTool(slotIndex, toolDef.Tool.MaxDurability);
+                playerInventory.RepairTool(damaged, toolDef.Tool.MaxDurability);
             }
             else
             {
@@ -151,20 +151,21 @@ namespace Game.UI
             Refresh();
         }
 
-        private int FindDamagedToolSlot(string itemId)
+        /// <summary>소지품(주머니·가방) 안에서 닳은 이 도구 하나를 찾는다(7장 수리 규칙: 소지품에 있는 것만 대상).</summary>
+        private ItemStack FindDamagedTool(string itemId)
         {
-            if (playerInventory == null || itemDatabase == null) return -1;
+            if (playerInventory == null || itemDatabase == null) return null;
             ItemDefinition def = itemDatabase.Find(itemId);
-            if (def == null || !def.IsTool) return -1;
+            if (def == null || !def.IsTool) return null;
 
-            IReadOnlyList<InventorySlot> slots = playerInventory.Model.Slots;
-            for (int i = 0; i < slots.Count; i++)
+            IReadOnlyList<ItemStack> stacks = playerInventory.CollectStacks();
+            for (int i = 0; i < stacks.Count; i++)
             {
-                InventorySlot slot = slots[i];
-                if (slot != null && !slot.IsEmpty && slot.ItemId == itemId && slot.Durability >= 0 && slot.Durability < def.Tool.MaxDurability)
-                    return i;
+                ItemStack stack = stacks[i];
+                if (stack.ItemId == itemId && stack.Durability >= 0 && stack.Durability < def.Tool.MaxDurability)
+                    return stack;
             }
-            return -1;
+            return null;
         }
     }
 }

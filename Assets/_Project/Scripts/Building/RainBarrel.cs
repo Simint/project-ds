@@ -99,7 +99,7 @@ namespace Game.Building
             ItemDefinition selected = heldItem.SelectedDefinition;
             if (selected == null || selected.Id != WaterItemIds.EmptyBottle) return;
 
-            int taken = heldItem.Inventory.Model.RemoveFromSlot(heldItem.SelectedSlotIndex, 1);
+            int taken = heldItem.RemoveSelected(1);
             if (taken <= 0) return;
             heldItem.Inventory.Collect(WaterItemIds.DirtyWaterBottle, 1);
             structureInstance.State = StoredBottles - 1;

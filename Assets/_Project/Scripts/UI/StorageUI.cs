@@ -131,27 +131,31 @@ namespace Game.UI
             if (taken > 0) playerInventory.CollectWithState(itemId, taken, spoilAtMinute, durability);
         }
 
-        /// <summary>가방의 모든 슬롯을 돌며 보관함에 들어가는 만큼만 옮긴다. 부패 시각·내구도도 그대로 옮긴다.</summary>
+        /// <summary>소지품(주머니·가방)의 모든 묶음을 돌며 보관함에 들어가는 만큼만 옮긴다. 내구도도 그대로 옮긴다.
+        /// 보관함은 그리드 인벤토리 6단계 전까지 옛 슬롯 방식이라, 신선도 묶음마다 따로 넣는다(보관함 안에서는
+        /// 겹치면 더 이른 부패 시각을 따른다).</summary>
         private void HandleDepositAllClicked()
         {
             if (currentStorage == null || playerInventory == null) return;
 
-            IReadOnlyList<InventorySlot> bagSlots = playerInventory.Model.Slots;
-            var snapshot = new List<(int slotIndex, string itemId, int count, long spoilAtMinute, int durability)>();
-            for (int i = 0; i < bagSlots.Count; i++)
+            var snapshot = new List<ItemStack>(playerInventory.CollectStacks());
+            var batches = new List<SpoilBatch>();
+            foreach (ItemStack stack in snapshot)
             {
-                InventorySlot slot = bagSlots[i];
-                if (slot == null || slot.IsEmpty) continue;
-                snapshot.Add((i, slot.ItemId, slot.Count, slot.SpoilAtMinute, slot.Durability));
-            }
+                ItemDefinition def = itemDatabase != null ? itemDatabase.Find(stack.ItemId) : null;
+                if (def == null || stack.IsBag) continue; // 가방은 6단계(보관함 그리드)부터 넣는다.
 
-            foreach ((int slotIndex, string itemId, int count, long spoilAtMinute, int durability) in snapshot)
-            {
-                ItemDefinition def = itemDatabase != null ? itemDatabase.Find(itemId) : null;
-                if (def == null) continue;
-                int leftover = currentStorage.Model.TryAdd(itemId, count, def.EffectiveMaxStackSize, def.Weight, spoilAtMinute, durability);
-                int moved = count - leftover;
-                if (moved > 0) playerInventory.Model.RemoveFromSlot(slotIndex, moved);
+                // 먼저 상할 묶음부터 들어간다 — RemoveFromStack도 먼저 상할 묶음부터 뺀다.
+                batches.Clear();
+                batches.AddRange(stack.SpoilBatches);
+                int moved = 0;
+                foreach (SpoilBatch batch in batches)
+                {
+                    int leftover = currentStorage.Model.TryAdd(stack.ItemId, batch.Count, def.EffectiveMaxStackSize, def.Weight, batch.SpoilAtMinute, stack.Durability);
+                    moved += batch.Count - leftover;
+                    if (leftover > 0) break;
+                }
+                if (moved > 0) playerInventory.RemoveFromStack(stack, moved);
             }
         }
     }

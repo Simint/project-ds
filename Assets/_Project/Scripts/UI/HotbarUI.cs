@@ -9,8 +9,9 @@ using UnityEngine.UI;
 namespace Game.UI
 {
     /// <summary>
-    /// 화면 아래 단축칸 1~0 표시 (docs/design/GAME_DESIGN.md 9.5 HUD 배치). 가방 앞 슬롯 10개를
-    /// 보여주고, 상한 아이템은 빨갛게, 현재 선택된 칸은 이름 앞에 표시를 붙인다.
+    /// 화면 아래 단축칸 1~0 표시 (docs/design/GAME_DESIGN.md 9.5 HUD 배치, 7장 단축칸). 칸마다 등록된
+    /// 소지품 묶음을 보여주고, 상한 것이 섞여 있으면 그 개수를, 모두 상했으면 빨갛게, 현재 선택된 칸은
+    /// 이름 앞에 표시를 붙인다.
     /// </summary>
     public sealed class HotbarUI : MonoBehaviour
     {
@@ -28,14 +29,14 @@ namespace Game.UI
 
         private void OnEnable()
         {
-            if (inventory != null) inventory.Model.Changed += Refresh;
+            if (inventory != null) inventory.Loadout.Changed += Refresh;
             if (hotbar != null) hotbar.SelectedIndexChanged += HandleSelectedIndexChanged;
             Refresh();
         }
 
         private void OnDisable()
         {
-            if (inventory != null) inventory.Model.Changed -= Refresh;
+            if (inventory != null) inventory.Loadout.Changed -= Refresh;
             if (hotbar != null) hotbar.SelectedIndexChanged -= HandleSelectedIndexChanged;
         }
 
@@ -49,21 +50,23 @@ namespace Game.UI
             for (int i = 0; i < slotContentLabels.Length; i++)
             {
                 if (slotContentLabels[i] == null) continue;
-                if (i >= inventory.Model.Slots.Count || inventory.Model.Slots[i] == null || inventory.Model.Slots[i].IsEmpty)
+                ItemStack stack = inventory.Loadout.GetQuickSlot(i);
+                if (stack == null || stack.IsEmpty)
                 {
-                    slotContentLabels[i].text = "";
+                    slotContentLabels[i].text = hotbar != null && hotbar.SelectedIndex == i ? "▶" : "";
                     continue;
                 }
 
-                InventorySlot slot = inventory.Model.Slots[i];
-                ItemDefinition def = itemDatabase != null ? itemDatabase.Find(slot.ItemId) : null;
-                string name = def != null ? def.DisplayName : slot.ItemId;
-                bool spoiled = slot.IsSpoiled(now);
-                if (spoiled) name += " (상함)";
+                ItemDefinition def = itemDatabase != null ? itemDatabase.Find(stack.ItemId) : null;
+                string name = def != null ? def.DisplayName : stack.ItemId;
+                int spoiledCount = stack.SpoiledCount(now);
+                bool allSpoiled = spoiledCount >= stack.Count;
+                if (allSpoiled) name += " (상함)";
+                else if (spoiledCount > 0) name += $" (상함 {spoiledCount})";
                 if (hotbar != null && hotbar.SelectedIndex == i) name = "▶ " + name;
 
-                slotContentLabels[i].text = $"{name}\nx{slot.Count}";
-                slotContentLabels[i].color = spoiled ? Color.red : Color.white;
+                slotContentLabels[i].text = $"{name}\nx{stack.Count}";
+                slotContentLabels[i].color = allSpoiled ? Color.red : Color.white;
             }
         }
     }

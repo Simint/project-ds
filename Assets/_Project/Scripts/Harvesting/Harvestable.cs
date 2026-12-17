@@ -77,11 +77,11 @@ namespace Game.Harvesting
             PlayerHeldItem heldItem = interactor != null ? interactor.GetComponentInParent<PlayerHeldItem>() : null;
             if (heldItem == null) return;
 
-            InventorySlot selectedSlot = heldItem.SelectedSlot;
+            ItemStack selectedSlot = heldItem.SelectedSlot;
             ItemDefinition selected = heldItem.SelectedDefinition;
             if (selectedSlot == null || !AllowsWithTool(selected, selectedSlot.Durability)) return;
 
-            heldItem.Inventory.Model.DamageTool(heldItem.SelectedSlotIndex, definition.ToolDurabilityCostPerUse);
+            heldItem.DamageSelectedTool(definition.ToolDurabilityCostPerUse);
         }
 
         public bool AllowsWithTool(ItemDefinition selectedItem, int durability)

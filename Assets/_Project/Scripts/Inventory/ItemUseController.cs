@@ -50,30 +50,27 @@ namespace Game.Inventory
             // 마우스 오른쪽 버튼이 UseItem과 건설 모드의 BuildDemolish에 같이 묶여 있다 — 건설 모드 중엔
             // 철거만 하고, 손에 든 소비 아이템을 같이 쓰지 않는다.
             if (GameServices.BuildModeController != null && GameServices.BuildModeController.IsActive) return;
-            if (hotbar != null) UseSlot(hotbar.SelectedIndex);
+            if (hotbar != null && inventory != null) UseStack(inventory.Loadout.GetQuickSlot(hotbar.SelectedIndex));
         }
 
-        /// <summary>단축칸 사용 키와 가방 창 클릭이 같은 메서드를 쓴다 (docs/design/GAME_DESIGN.md 7).</summary>
-        public void UseSlot(int slotIndex)
+        /// <summary>단축칸 사용 키와 가방 창이 같은 메서드를 쓴다 (docs/design/GAME_DESIGN.md 7). 겹친 음식은
+        /// 상하지 않은 것 중 가장 먼저 상할 것부터 먹고, 상한 것만 남았으면 상한 것을 먹는다.</summary>
+        public void UseStack(ItemStack stack)
         {
-            if (inventory == null || itemDatabase == null) return;
-            if (slotIndex < 0 || slotIndex >= inventory.Model.Slots.Count) return;
+            if (inventory == null || itemDatabase == null || stack == null || stack.IsEmpty) return;
 
-            InventorySlot slot = inventory.Model.Slots[slotIndex];
-            if (slot == null || slot.IsEmpty) return;
-
-            ItemDefinition def = itemDatabase.Find(slot.ItemId);
+            ItemDefinition def = itemDatabase.Find(stack.ItemId);
             if (def == null || !def.IsConsumable) return;
             if (hands != null && !hands.AllowsHand(def.RequiredHand)) return;
 
             long now = GameServices.WorldClock != null ? GameServices.WorldClock.TotalMinutes : 0;
-            bool spoiled = slot.IsSpoiled(now);
+            if (!inventory.Loadout.TryConsumeOne(stack, now, out bool spoiled)) return;
+
             ItemDefinition effectiveDef = def;
             if (spoiled && !string.IsNullOrEmpty(def.Consumable.SpoiledItemId))
                 effectiveDef = itemDatabase.Find(def.Consumable.SpoiledItemId) ?? def;
 
             ApplyConsumable(effectiveDef);
-            inventory.Model.RemoveFromSlot(slotIndex, 1);
         }
 
         private void ApplyConsumable(ItemDefinition def)

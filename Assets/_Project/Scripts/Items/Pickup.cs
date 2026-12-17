@@ -12,25 +12,18 @@ namespace Game.Items
     [RequireComponent(typeof(Collider2D))]
     public sealed class Pickup : MonoBehaviour
     {
-        // 가방이 꽉 찬 상태에서 주운 것(CollectWithState의 leftover)이 다시 Pickup으로 떨어지면, 플레이어
+        // 가방이 꽉 찬 상태에서 주운 것(CollectStack의 leftover)이 다시 Pickup으로 떨어지면, 플레이어
         // 트리거와 여전히 겹쳐 있어 바로 또 주워져 또 떨어지는 무한 반복이 된다. 생성 직후 잠깐은
         // 줍지 못하게 미뤄서 그 자리에서 되튀는 걸 끊는다(기술적 쿨다운 값이라 코드 상수로 둔다).
         private const float PickupDelaySeconds = 0.35f;
 
-        private string itemId;
-        private int count;
-        private long spoilAtMinute;
-        private int durability;
+        private ItemStack stack;
         private float pickupAllowedAtTime;
 
-        /// <summary>갓 만들어진 스택이면 spoilAtMinute·durability를 0/-1로 둔다. 가방·보관함에서
-        /// 꺼내다 흘린 스택이면 그 값을 그대로 넘겨서 흡수할 때 되돌려받게 한다(상태를 잃지 않는다).</summary>
-        public void Initialize(string newItemId, int newCount, long newSpoilAtMinute = 0, int newDurability = -1)
+        /// <summary>떨어뜨린 묶음을 그대로 든다 — 신선도 묶음·내구도·가방 안의 물건까지 잃지 않고 주울 때 되돌린다.</summary>
+        public void Initialize(ItemStack droppedStack)
         {
-            itemId = newItemId;
-            count = newCount;
-            spoilAtMinute = newSpoilAtMinute;
-            durability = newDurability;
+            stack = droppedStack;
             pickupAllowedAtTime = Time.time + PickupDelaySeconds;
         }
 
@@ -41,12 +34,15 @@ namespace Game.Items
 
         private void TryCollect(Collider2D other)
         {
-            if (Time.time < pickupAllowedAtTime) return;
+            if (stack == null || Time.time < pickupAllowedAtTime) return;
             if (other.gameObject.layer != GameLayers.Player) return;
             PlayerInventory inventory = other.GetComponentInParent<PlayerInventory>();
             if (inventory == null) return;
 
-            inventory.CollectWithState(itemId, count, spoilAtMinute, durability);
+            // 다 못 담으면 CollectStack이 남은 만큼을 새 Pickup으로 다시 떨어뜨린다.
+            ItemStack collected = stack;
+            stack = null;
+            inventory.CollectStack(collected);
             Destroy(gameObject);
         }
     }

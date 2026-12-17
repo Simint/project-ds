@@ -52,7 +52,7 @@ namespace Game.Player
             inputReader.InteractReleased += HandleInteractReleased;
             // 대상은 그대로인데 문구가 바뀌는 경우(잠긴 문: 손 모드·든 도구·열쇠 유무에 따라)를 위해 다시 그린다.
             if (hands != null) hands.HandModeChanged += HandleHandModeChanged;
-            if (heldItem != null && heldItem.Inventory != null) heldItem.Inventory.Model.Changed += MarkPromptDirty;
+            if (heldItem != null && heldItem.Inventory != null) heldItem.Inventory.Loadout.Changed += MarkPromptDirty;
         }
 
         private void OnDisable()
@@ -61,7 +61,7 @@ namespace Game.Player
             inputReader.InteractPressed -= HandleInteractPressed;
             inputReader.InteractReleased -= HandleInteractReleased;
             if (hands != null) hands.HandModeChanged -= HandleHandModeChanged;
-            if (heldItem != null && heldItem.Inventory != null) heldItem.Inventory.Model.Changed -= MarkPromptDirty;
+            if (heldItem != null && heldItem.Inventory != null) heldItem.Inventory.Loadout.Changed -= MarkPromptDirty;
         }
 
         private void HandleHandModeChanged(HandMode mode) => promptDirty = true;

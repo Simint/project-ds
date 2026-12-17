@@ -89,9 +89,7 @@ namespace Game.Maps
                     SetState(StateOpenedByKey);
                     break;
                 case UnlockMethod.Crowbar:
-                    if (playerHeldItem.Inventory != null)
-                        playerHeldItem.Inventory.Model.DamageTool(playerHeldItem.SelectedSlotIndex,
-                            settings != null ? settings.CrowbarDurabilityCost : 0);
+                    playerHeldItem.DamageSelectedTool(settings != null ? settings.CrowbarDurabilityCost : 0);
                     EmitNoise(settings != null ? settings.CrowbarNoiseRadiusTiles : 0f, NoiseKind.Crowbar);
                     SetState(StateOpenedByCrowbar);
                     break;

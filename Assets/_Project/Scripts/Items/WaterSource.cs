@@ -50,7 +50,7 @@ namespace Game.Items
 
         private void FillBottle(PlayerHeldItem heldItem)
         {
-            int taken = heldItem.Inventory.Model.RemoveFromSlot(heldItem.SelectedSlotIndex, 1);
+            int taken = heldItem.RemoveSelected(1);
             if (taken <= 0) return;
             heldItem.Inventory.Collect(isDirty ? WaterItemIds.DirtyWaterBottle : WaterItemIds.CleanWaterBottle, 1);
         }

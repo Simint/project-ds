@@ -57,7 +57,7 @@ namespace Game.Building
 
         private void AddFuel(PlayerHeldItem heldItem)
         {
-            int taken = heldItem.Inventory.Model.RemoveFromSlot(heldItem.SelectedSlotIndex, 1);
+            int taken = heldItem.RemoveSelected(1);
             if (taken <= 0) return;
 
             long now = GameServices.WorldClock != null ? GameServices.WorldClock.TotalMinutes : 0;
@@ -67,7 +67,7 @@ namespace Game.Building
 
         private void BoilWater(PlayerHeldItem heldItem)
         {
-            int taken = heldItem.Inventory.Model.RemoveFromSlot(heldItem.SelectedSlotIndex, 1);
+            int taken = heldItem.RemoveSelected(1);
             if (taken > 0) heldItem.Inventory.Collect(WaterItemIds.CleanWaterBottle, 1);
         }
     }

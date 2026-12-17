@@ -101,25 +101,39 @@ namespace Game.Survival
                 y = position.y
             };
             DeathDropScope scope = DifficultyRules.DropScope(GameServices.Difficulty);
-            var dropped = new List<int>();
-            foreach ((string itemId, int count, long spoilAtMinute, int durability, int slotIndex) in playerInventory.EnumerateSlots())
+            PlayerLoadout loadout = playerInventory.Loadout;
+
+            // 소지품(주머니·가방 그리드) 안의 물건 — 장착한 가방 장비 자체는 '장착 장비'라 보통까지는 남는다.
+            var dropped = new List<ItemStack>(playerInventory.CollectStacks());
+            foreach (ItemStack stack in dropped)
             {
-                ItemDefinition def = playerInventory.FindDefinition(itemId);
+                ItemDefinition def = playerInventory.FindDefinition(stack.ItemId);
                 if (def != null && !DeathDropRules.ShouldDrop(def.Category, scope)) continue;
-                dropped.Add(slotIndex);
-                record.items.Add(new InventorySlotData
-                {
-                    itemId = itemId,
-                    count = count,
-                    spoilAtMinute = spoilAtMinute,
-                    durability = durability,
-                    slotIndex = slotIndex
-                });
+                AddToRecord(record, stack);
+                loadout.RemoveFromStack(stack, stack.Count);
             }
 
+            // 어려움: 장착 장비까지. 가방은 안의 물건을 위에서 이미 뺐으니 빈 가방으로 남긴다.
+            if (DeathDropRules.DropsEquipment(scope) && loadout.EquippedBag != null)
+                AddToRecord(record, loadout.UnequipBag());
+
             registry.Set(record);
-            foreach (int slotIndex in dropped)
-                playerInventory.Model.RemoveFromSlot(slotIndex, int.MaxValue);
+        }
+
+        /// <summary>사망 주머니 기록은 아직 평평한 슬롯 목록이다 — 신선도 묶음마다 한 줄로 남긴다
+        /// (그리드 인벤토리 4단계에서 저장 형식을 바꾼다).</summary>
+        private static void AddToRecord(DeathBagRecord record, ItemStack stack)
+        {
+            foreach (SpoilBatch batch in stack.SpoilBatches)
+            {
+                record.items.Add(new InventorySlotData
+                {
+                    itemId = stack.ItemId,
+                    count = batch.Count,
+                    spoilAtMinute = batch.SpoilAtMinute,
+                    durability = stack.Durability
+                });
+            }
         }
     }
 }
