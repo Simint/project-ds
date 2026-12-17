@@ -33,8 +33,11 @@ namespace Game.Items
             DeathBagRegistry registry = GameServices.DeathBagRegistry;
             if (registry == null) return;
 
-            foreach (InventorySlotData slot in registry.Current.items)
-                inventory.CollectWithState(slot.itemId, slot.count, slot.spoilAtMinute, slot.durability);
+            foreach (ItemStackSaveData saved in registry.Current.items)
+            {
+                ItemStack stack = InventorySaveMapper.FromData(saved, inventory);
+                if (stack != null) inventory.CollectStack(stack);
+            }
 
             registry.Clear();
             Destroy(gameObject);

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Game.Core;
+using Game.Save;
 using Game.Crafting;
 using Game.Items;
 using UnityEngine;
@@ -12,7 +13,7 @@ namespace Game.Inventory
     /// 주머니)로 들어가고, 못 담으면 그만큼만 Pickup으로 땅에 떨어진다. IMaterialSource를 구현해
     /// 제작·건설·수리가 소지품을 보관함과 같은 방식으로 쓸 수 있게 한다.
     /// </summary>
-    public sealed class PlayerInventory : MonoBehaviour, IMaterialSource
+    public sealed class PlayerInventory : MonoBehaviour, IMaterialSource, IItemSpecSource
     {
         [SerializeField] private ItemDatabase itemDatabase;
         [SerializeField] private Pickup pickupPrefab;
@@ -117,36 +118,24 @@ namespace Game.Inventory
             return stackBuffer;
         }
 
-        /// <summary>
-        /// 저장용 평평한 목록 — 묶음의 신선도 묶음마다 한 줄. 장착한 가방도 내용물을 비운 채 한 줄로 남는다.
-        /// 그리드 위치·단축칸은 아직 저장하지 않는다(그리드 인벤토리 4단계에서 저장 형식을 바꾼다).
-        /// </summary>
-        public IEnumerable<(string itemId, int count, long spoilAtMinute, int durability, int slotIndex)> EnumerateSlots()
+        public bool TryGetSpec(string itemId, out ItemSpec spec)
         {
-            var stacks = new List<ItemStack>();
-            Loadout.CollectStacks(stacks);
-            if (Loadout.EquippedBag != null) stacks.Add(Loadout.EquippedBag);
-            foreach (ItemStack stack in stacks)
-                foreach (SpoilBatch batch in stack.SpoilBatches)
-                    yield return (stack.ItemId, batch.Count, batch.SpoilAtMinute, stack.Durability, -1);
+            ItemDefinition def = FindDefinition(itemId);
+            spec = def != null ? ItemSpecs.From(def) : default;
+            return def != null;
         }
 
-        /// <summary>저장 파일에서 불러올 때 소지품을 비우고 자동 배치로 다시 채운다. 가방이 있으면 먼저
-        /// 장착한다(위치·단축칸은 4단계에서 저장한다). 넘치는 것은 발밑에 떨어진다.</summary>
-        public void RestoreSlots(IEnumerable<(string itemId, int count, long spoilAtMinute, int durability, int slotIndex)> entries)
+        /// <summary>저장용 스냅숏 — 주머니·가방 그리드 위치와 회전, 장착한 가방과 내용물, 단축칸.</summary>
+        public PlayerInventorySaveData CaptureSave() => InventorySaveMapper.Capture(Loadout);
+
+        /// <summary>저장 파일에서 불러올 때 소지품을 비우고 저장된 자리에 그대로 되살린다. 자리가 안 맞는 것(정의의
+        /// 칸 크기가 바뀌는 등)은 자동 배치로 다시 넣고 넘치면 발밑에 떨어뜨린 뒤, 단축칸 등록을 되살린다.</summary>
+        public void RestoreSave(PlayerInventorySaveData data)
         {
-            Loadout.Clear();
-            if (entries == null) return;
-            var rest = new List<ItemStack>();
-            foreach ((string itemId, int count, long spoilAtMinute, int durability, int _) in entries)
-            {
-                ItemDefinition def = FindDefinition(itemId);
-                if (def == null || count <= 0) continue;
-                var stack = new ItemStack(null, itemId, ItemSpecs.From(def), count, spoilAtMinute, durability);
-                if (stack.IsBag && Loadout.EquippedBag == null) Loadout.TryEquipBag(stack);
-                else rest.Add(stack);
-            }
-            foreach (ItemStack stack in rest) CollectStack(stack);
+            var overflow = new List<ItemStack>();
+            InventorySaveMapper.Restore(Loadout, data, this, overflow);
+            foreach (ItemStack stack in overflow) CollectStack(stack);
+            InventorySaveMapper.RestoreQuickSlots(Loadout, data);
         }
 
         private ItemDefinition FindDefinitionOrWarn(string itemId)

@@ -120,20 +120,10 @@ namespace Game.Survival
             registry.Set(record);
         }
 
-        /// <summary>사망 주머니 기록은 아직 평평한 슬롯 목록이다 — 신선도 묶음마다 한 줄로 남긴다
-        /// (그리드 인벤토리 4단계에서 저장 형식을 바꾼다).</summary>
+        /// <summary>묶음 하나를 신선도 묶음·내구도 그대로 기록한다. 빼기 전에 불러야 한다.</summary>
         private static void AddToRecord(DeathBagRecord record, ItemStack stack)
         {
-            foreach (SpoilBatch batch in stack.SpoilBatches)
-            {
-                record.items.Add(new InventorySlotData
-                {
-                    itemId = stack.ItemId,
-                    count = batch.Count,
-                    spoilAtMinute = batch.SpoilAtMinute,
-                    durability = stack.Durability
-                });
-            }
+            if (stack != null) record.items.Add(InventorySaveMapper.ToData(stack));
         }
     }
 }

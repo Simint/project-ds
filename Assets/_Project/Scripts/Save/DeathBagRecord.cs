@@ -14,6 +14,7 @@ namespace Game.Save
         public string mapId = "";
         public float x;
         public float y;
-        public List<InventorySlotData> items = new List<InventorySlotData>();
+        /// <summary>떨어뜨린 묶음들(신선도 묶음·내구도 그대로, version 7~). 가방은 내용물을 따로 꺼낸 빈 가방만 온다.</summary>
+        public List<ItemStackSaveData> items = new List<ItemStackSaveData>();
     }
 }

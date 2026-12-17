@@ -74,8 +74,9 @@ namespace Game.Save
             }
         }
 
-        /// <summary>저장 파일이 없으면(첫 실행) null을 돌려준다. 옛 버전 파일도 그대로 읽는다 — 새로
-        /// 생긴 필드는 JsonUtility가 C# 기본값으로 채운다 (WorldSaveData.CurrentVersion 참고). 파일이
+        /// <summary>저장 파일이 없으면(첫 실행) null을 돌려준다. 옛 버전 파일도 읽는다 — 새로 생긴 필드는
+        /// JsonUtility가 C# 기본값으로 채운다 (WorldSaveData.CurrentVersion 참고). 단 MinSupportedVersion보다
+        /// 옛 파일은 구조가 달라 정보 로그만 남기고 null을 돌려준다(새 게임이 덮어쓴다). 파일이
         /// 손상돼 읽을 수 없으면(깨진 JSON 등) 경고만 남기고 null을 돌려준다 — 디스크 입출력은 에이전트가
         /// 통제할 수 없는 경계라 여기서 검증한다.</summary>
         public WorldSaveData Load()
@@ -92,6 +93,12 @@ namespace Game.Save
             catch (Exception e)
             {
                 GameLog.Warning("Save", $"저장 파일이 손상되어 무시합니다: {e.Message}");
+                return null;
+            }
+
+            if (data != null && data.version < WorldSaveData.MinSupportedVersion)
+            {
+                GameLog.Info("Save", $"옛 버전 저장 파일(v{data.version})은 더 이상 불러오지 않습니다 (v{WorldSaveData.MinSupportedVersion}부터 지원). 새 게임이 덮어씁니다.");
                 return null;
             }
 

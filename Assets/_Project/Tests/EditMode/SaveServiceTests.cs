@@ -41,9 +41,41 @@ public sealed class SaveServiceTests
             currentMapId = "map_residential",
             playerX = 5.5f,
             playerY = -1f,
-            inventorySlots = new List<InventorySlotData>
+            inventory = new PlayerInventorySaveData
             {
-                new InventorySlotData { itemId = "wood_log", count = 3 }
+                pockets = new List<GridItemSaveData>
+                {
+                    new GridItemSaveData
+                    {
+                        x = 2, y = 1, rotated = true,
+                        stack = new ItemStackSaveData
+                        {
+                            uid = "u1", itemId = "wood_log",
+                            batches = new List<SpoilBatchSaveData> { new SpoilBatchSaveData { count = 3, spoilAtMinute = 0 } }
+                        }
+                    }
+                },
+                hasBag = true,
+                equippedBag = new BagSaveData
+                {
+                    bag = new ItemStackSaveData { uid = "b1", itemId = "bag_test", batches = new List<SpoilBatchSaveData> { new SpoilBatchSaveData { count = 1 } } },
+                    contents = new List<GridItemSaveData>
+                    {
+                        new GridItemSaveData
+                        {
+                            stack = new ItemStackSaveData
+                            {
+                                uid = "f1", itemId = "fruit",
+                                batches = new List<SpoilBatchSaveData>
+                                {
+                                    new SpoilBatchSaveData { count = 2, spoilAtMinute = 100 },
+                                    new SpoilBatchSaveData { count = 1, spoilAtMinute = 200 }
+                                }
+                            }
+                        }
+                    }
+                },
+                quickSlots = new List<string> { "f1", "", "u1" }
             },
             maps = new List<MapSaveData>
             {
@@ -68,9 +100,17 @@ public sealed class SaveServiceTests
         Assert.AreEqual(1234, loaded.clockTotalMinutes);
         Assert.AreEqual("map_residential", loaded.currentMapId);
         Assert.AreEqual(5.5f, loaded.playerX, 0.001f);
-        Assert.AreEqual(1, loaded.inventorySlots.Count);
-        Assert.AreEqual("wood_log", loaded.inventorySlots[0].itemId);
-        Assert.AreEqual(3, loaded.inventorySlots[0].count);
+        Assert.AreEqual(1, loaded.inventory.pockets.Count);
+        GridItemSaveData pocketItem = loaded.inventory.pockets[0];
+        Assert.AreEqual("wood_log", pocketItem.stack.itemId);
+        Assert.AreEqual(3, pocketItem.stack.batches[0].count);
+        Assert.AreEqual(2, pocketItem.x);
+        Assert.IsTrue(pocketItem.rotated);
+        Assert.IsTrue(loaded.inventory.hasBag);
+        Assert.AreEqual("bag_test", loaded.inventory.equippedBag.bag.itemId);
+        Assert.AreEqual(2, loaded.inventory.equippedBag.contents[0].stack.batches.Count);
+        Assert.AreEqual(200, loaded.inventory.equippedBag.contents[0].stack.batches[1].spoilAtMinute);
+        CollectionAssert.AreEqual(new[] { "f1", "", "u1" }, loaded.inventory.quickSlots);
         Assert.AreEqual(1, loaded.maps.Count);
         Assert.AreEqual("map_hub", loaded.maps[0].mapId);
         Assert.AreEqual(1, loaded.maps[0].objects.Count);
@@ -116,20 +156,29 @@ public sealed class SaveServiceTests
     }
 
     [Test]
-    public void Load_OldFileWithoutSlotIndex_DefaultsSlotIndexToMinusOne()
+    public void Load_ReturnsNull_ForFilesOlderThanMinSupportedVersion()
     {
-        // 버전 3 이전 저장 파일(InventorySlotData에 slotIndex 필드가 없던 시절)을 그대로 흉내 낸다.
+        // 그리드 인벤토리 이전(버전 6) 저장 파일 — 소지품 구조가 달라 버린다.
         Directory.CreateDirectory(tempDir);
-        string legacyJson = "{\"version\":2,\"inventorySlots\":[{\"itemId\":\"wood_log\",\"count\":3,\"spoilAtMinute\":0,\"durability\":-1}]}";
+        string legacyJson = "{\"version\":6,\"inventorySlots\":[{\"itemId\":\"wood_log\",\"count\":3,\"spoilAtMinute\":0,\"durability\":-1}]}";
         File.WriteAllText(Path.Combine(tempDir, "slot0.json"), legacyJson);
         var service = new SaveService(tempDir);
 
         WorldSaveData loaded = service.Load();
 
+        Assert.IsNull(loaded);
+    }
+
+    [Test]
+    public void Load_CurrentVersionFile_IsLoaded()
+    {
+        var service = new SaveService(tempDir);
+        service.Save(new WorldSaveData { clockTotalMinutes = 7 });
+
+        WorldSaveData loaded = service.Load();
+
         Assert.IsNotNull(loaded);
-        Assert.AreEqual(2, loaded.version);
-        Assert.AreEqual(1, loaded.inventorySlots.Count);
-        Assert.AreEqual(-1, loaded.inventorySlots[0].slotIndex);
+        Assert.AreEqual(WorldSaveData.CurrentVersion, loaded.version);
     }
 
     [Test]

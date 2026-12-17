@@ -273,13 +273,10 @@ namespace Game.Maps
                 currentMapId = CurrentMap.Id,
                 playerX = playerBody != null ? playerBody.position.x : 0f,
                 playerY = playerBody != null ? playerBody.position.y : 0f,
-                inventorySlots = new List<InventorySlotData>(),
                 maps = new List<MapSaveData>()
             };
 
-            if (playerInventory != null)
-                foreach ((string itemId, int count, long spoilAtMinute, int durability, int slotIndex) in playerInventory.EnumerateSlots())
-                    data.inventorySlots.Add(new InventorySlotData { itemId = itemId, count = count, spoilAtMinute = spoilAtMinute, durability = durability, slotIndex = slotIndex });
+            if (playerInventory != null) data.inventory = playerInventory.CaptureSave();
 
             if (hubStructureRegistry != null)
                 data.hubStructures = new List<StructureSaveData>(hubStructureRegistry.Current);

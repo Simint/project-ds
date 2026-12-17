@@ -166,13 +166,7 @@ namespace Game.Core
         {
             worldClock.SetTotalMinutes(save.clockTotalMinutes);
 
-            if (playerInventory != null)
-            {
-                var slots = new List<(string itemId, int count, long spoilAtMinute, int durability, int slotIndex)>();
-                foreach (InventorySlotData slot in save.inventorySlots)
-                    slots.Add((slot.itemId, slot.count, slot.spoilAtMinute, slot.durability, slot.slotIndex));
-                playerInventory.RestoreSlots(slots);
-            }
+            if (playerInventory != null) playerInventory.RestoreSave(save.inventory);
 
             hubStructureRegistry.SetCurrent(save.hubStructures);
             deathBagRegistry.SetFromSave(save.deathBag);
