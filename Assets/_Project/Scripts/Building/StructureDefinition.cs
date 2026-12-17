@@ -18,7 +18,10 @@ namespace Game.Building
         [SerializeField] private StructureKind kind = StructureKind.Prop;
         [SerializeField] private RecipeIngredient[] buildCost = System.Array.Empty<RecipeIngredient>();
         [SerializeField] private StationKind station = StationKind.None;
+        [Tooltip("옛 슬롯 방식의 보관함 칸 수. 그리드 인벤토리 6단계에서 보관함이 그리드로 바뀌면 지운다.")]
         [SerializeField] private int storageSlotCount;
+        [Tooltip("Station이 Storage일 때만 쓴다 — 보관함 그리드 크기(가로×세로 칸)")]
+        [SerializeField] private Vector2Int storageGridSize = Vector2Int.zero;
 
         public string Id => id;
         public string DisplayName => displayName;
@@ -32,5 +35,8 @@ namespace Game.Building
 
         /// <summary>Station이 Storage일 때만 쓴다 — 보관함 칸 수.</summary>
         public int StorageSlotCount => storageSlotCount;
+
+        /// <summary>Station이 Storage일 때만 쓴다 — 보관함 그리드 크기 (docs/design/GAME_DESIGN.md 8장 보관함).</summary>
+        public Vector2Int StorageGridSize => storageGridSize;
     }
 }

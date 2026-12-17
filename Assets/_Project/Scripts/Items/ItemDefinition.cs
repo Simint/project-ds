@@ -16,6 +16,10 @@ namespace Game.Items
         [SerializeField] private Sprite icon;
         [SerializeField] private int maxStackSize = 20;
         [SerializeField] private float weight = 0.1f;
+        [Tooltip("그리드에서 차지하는 가로 칸 수 (돌리지 않았을 때)")]
+        [SerializeField] private int gridWidth = 1;
+        [Tooltip("그리드에서 차지하는 세로 칸 수 (돌리지 않았을 때)")]
+        [SerializeField] private int gridHeight = 1;
         [SerializeField] private ItemCategory category = ItemCategory.Material;
         [SerializeField] private HandRequirement requiredHand = HandRequirement.Any;
         [SerializeField] private bool isConsumable;
@@ -24,12 +28,19 @@ namespace Game.Items
         [SerializeField] private ToolData tool = new ToolData();
         [SerializeField] private bool isWeapon;
         [SerializeField] private WeaponData weapon = new WeaponData();
+        [SerializeField] private bool isBag;
+        [SerializeField] private BagData bag = new BagData();
 
         public string Id => id;
         public string DisplayName => displayName;
         public Sprite Icon => icon;
         public int MaxStackSize => maxStackSize;
         public float Weight => weight;
+
+        /// <summary>그리드에서 차지하는 칸 수 (docs/design/GAME_DESIGN.md 7장 그리드 인벤토리). 최소 1.</summary>
+        public int GridWidth => gridWidth > 1 ? gridWidth : 1;
+        public int GridHeight => gridHeight > 1 ? gridHeight : 1;
+
         public ItemCategory Category => category;
         public HandRequirement RequiredHand => requiredHand;
 
@@ -45,7 +56,11 @@ namespace Game.Items
         public bool IsWeapon => isWeapon;
         public WeaponData Weapon => weapon;
 
-        /// <summary>내구도나 연료가 있는 아이템은 겹쳐 쌓지 않는다 (ARCHITECTURE.md 4.4).</summary>
-        public int EffectiveMaxStackSize => isTool ? 1 : maxStackSize;
+        /// <summary>장착하면 가방 그리드가 생기는 가방 장비인지 (docs/design/GAME_DESIGN.md 7장 장비 칸).</summary>
+        public bool IsBag => isBag;
+        public BagData Bag => bag;
+
+        /// <summary>내구도나 연료가 있는 아이템과 가방은 겹쳐 쌓지 않는다 (ARCHITECTURE.md 4.4).</summary>
+        public int EffectiveMaxStackSize => isTool || isBag ? 1 : maxStackSize;
     }
 }

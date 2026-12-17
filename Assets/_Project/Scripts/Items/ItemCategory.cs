@@ -17,6 +17,8 @@ namespace Game.Items
         Key,
         LoreNote,
         Placeable,
-        Seed
+        Seed,
+        // 직렬화된 값이 밀리지 않도록 새 분류는 항상 맨 뒤에 붙인다.
+        Bag
     }
 }
